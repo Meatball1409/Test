@@ -89,6 +89,11 @@ export interface Settings {
   companyName: string;
   logoDataUrl?: string;
   homeAddress: string;
+  /** Confluence: Basisadresse (z. B. https://firma.atlassian.net/wiki) und Lieblingsseiten */
+  confluenceUrl: string;
+  confluenceLinks: { id: string; title: string; url: string }[];
+  /** Microsoft OneDrive (Link) */
+  oneDriveUrl: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -124,6 +129,9 @@ export const DEFAULT_SETTINGS: Settings = {
   mealPartial: 14,
   companyName: 'MULTIVAC',
   homeAddress: '',
+  confluenceUrl: import.meta.env.VITE_CONFLUENCE_URL || '',
+  confluenceLinks: [],
+  oneDriveUrl: import.meta.env.VITE_ONEDRIVE_URL || 'https://www.office.com/launch/onedrive',
 };
 
 export interface Snippet {
@@ -198,7 +206,8 @@ export interface Trip {
   dinners: number;
   mealFullOverride?: number; // Auslandspauschale
   mealPartialOverride?: number;
-  checklist: ChecklistItem[];
+  /** frühere Packliste – wird nicht mehr angezeigt, bleibt in alten Daten erhalten */
+  checklist?: ChecklistItem[];
   expenses: Expense[];
   notes?: string;
   concur?: TripConcur;

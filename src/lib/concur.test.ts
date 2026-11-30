@@ -9,7 +9,7 @@ const scan = 'data:image/jpeg;base64,' + bytesToBase64(fakeJpeg(600, 900));
 const trip = (p: Partial<Trip> = {}): Trip => ({
   id: 't1', title: 'Wartung Kempten', customer: 'Musterfood', destination: 'Kempten', country: 'DE',
   departure: '2026-11-23T06:00', return: '2026-11-24T19:00', transport: 'auto', km: 320,
-  breakfasts: 0, lunches: 0, dinners: 0, checklist: [],
+  breakfasts: 0, lunches: 0, dinners: 0,
   expenses: [{ id: 'e1', date: '2026-11-23', category: 'Hotel', amount: 119, note: '1 Nacht', receiptPages: [scan, scan] }, { id: 'e0', date: '2026-11-23', category: 'Parken', amount: 0 }],
   ...p,
 });

@@ -8,6 +8,7 @@ import { halfDayName, holidayName, holidays, STATES } from '../lib/holidays';
 import { vacationSummary } from '../lib/time';
 import { fmtDays } from './Time';
 import { FsmSyncButton } from './FsmParts';
+import { ConfluenceSearchLink } from './ConfluenceParts';
 import { fromIcs, toIcs } from '../lib/ics';
 import { EVENT_TYPES, type CalendarEvent, type EventType } from '../lib/types';
 
@@ -196,7 +197,8 @@ function EventEditor({ ev, onClose }: { ev: CalendarEvent; onClose: () => void }
           <Field label="Ende"><input disabled={fromFsm} type="time" value={e.endTime ?? ''} onChange={(x) => set('endTime', x.target.value)} /></Field>
         </>}
         <Field label="Kunde"><input disabled={fromFsm} value={e.customer ?? ''} onChange={(x) => set('customer', x.target.value)} /></Field>
-        <Field label="Maschine / Nr."><input disabled={fromFsm} value={e.machine ?? ''} onChange={(x) => set('machine', x.target.value)} /></Field>
+        <Field label="Maschine / Nr."><input disabled={fromFsm} value={e.machine ?? ''} onChange={(x) => set('machine', x.target.value)} />
+          <ConfluenceSearchLink name={e.fsm?.equipment} serial={e.machine} /></Field>
         <Field label="Ort / Adresse" wide><input disabled={fromFsm} value={e.location ?? ''} onChange={(x) => set('location', x.target.value)} />
           {e.location && <a className="link" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.location)}`} target="_blank" rel="noreferrer">In Karten öffnen ↗</a>}</Field>
         <Field label="Notizen" wide><textarea rows={3} value={e.notes ?? ''} onChange={(x) => set('notes', x.target.value)} /></Field>

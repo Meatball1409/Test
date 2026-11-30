@@ -65,7 +65,7 @@ describe('Arbeitszeit', () => {
 describe('Reise', () => {
   const trip: Trip = {
     id: 't', title: 'x', customer: 'c', destination: 'd', country: 'DE', departure: '2026-11-02T06:00', return: '2026-11-04T18:00',
-    transport: 'auto', km: 500, breakfasts: 2, lunches: 0, dinners: 1, checklist: [], expenses: [{ id: 'e', date: '2026-11-02', category: 'Hotel', amount: 220 }],
+    transport: 'auto', km: 500, breakfasts: 2, lunches: 0, dinners: 1, expenses: [{ id: 'e', date: '2026-11-02', category: 'Hotel', amount: 220 }],
   };
   it('Verpflegungspauschale mehrtägig mit Kürzungen', () => {
     const m = mealAllowance(trip, S);

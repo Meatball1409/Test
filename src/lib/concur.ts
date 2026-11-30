@@ -10,9 +10,7 @@
  * Richtung Concur → TechDesk: Status/Betrag der Abrechnung, in Concur gebuchte Reisen (Flug, Hotel, Mietwagen).
  * Verpflegungspauschalen berechnet Concur selbst nach Firmenrichtlinie – TechDesk sendet sie nicht.
  */
-import { DEFAULT_CHECKLIST } from './travel';
 import type { CalendarEvent, ConcurStatus, Expense, Trip } from './types';
-import { uid } from './dates';
 import { bytesToBase64, receiptPdf } from './pdf';
 
 export interface ConcurReport { id: string; name: string; status: ConcurStatus; total: number; currency: string }
@@ -101,11 +99,11 @@ export function planPull(trips: Trip[], reports: ConcurReport[], itins: ConcurIt
   };
   for (const it of itins) {
     const local = trips.find((t) => t.concur?.itineraryId === it.id);
-    // Buchungsdaten kommen aus Concur; Kunde, Checkliste, Belege und Notizen bleiben lokal
+    // Buchungsdaten kommen aus Concur; Kunde, Belege und Notizen bleiben lokal
     const base: Trip = local ?? {
       id: `concur-${it.id}`, title: it.name, customer: '', destination: it.destination, country: it.country,
       departure: it.start, return: it.end, transport: it.transport, km: 0, breakfasts: 0, lunches: 0, dinners: 0,
-      checklist: DEFAULT_CHECKLIST.map((text) => ({ id: uid(), text, done: false })), expenses: [],
+      expenses: [],
     };
     const t = withStatus({
       ...base, departure: it.start, return: it.end, destination: it.destination || base.destination, country: it.country || base.country,
