@@ -52,7 +52,7 @@ export async function downloadPptx(r: ServiceReport, b: Branding) {
   c.addText('SERVICE VISIT', { x: 0.6, y: 2.2, w: 7, h: 0.35, fontFace: 'Arial', fontSize: 13, bold: true, color: ACCENT, charSpacing: 4, margin: 0 });
   c.addText(r.topic.trim() || 'Meeting Summary', { x: 0.6, y: 2.6, w: 7.4, h: 1.4, fontFace: 'Arial', fontSize: 40, bold: true, color: NAVY, valign: 'top', margin: 0, fit: 'shrink' });
   c.addText(`${val(r.customer)} · ${val(r.site)}`, { x: 0.6, y: 4.1, w: 7.4, h: 0.4, fontFace: 'Arial', fontSize: 18, color: MUTED, margin: 0 });
-  c.addText(`${val(r.equipment)} · ${val(r.machineNumbers)}\n${val(r.servicePeriod)} · ${val(r.technicians)}`, { x: 0.6, y: 5.8, w: 7.4, h: 0.8, fontFace: 'Arial', fontSize: 13, color: MUTED, margin: 0 });
+  c.addText(`${val(r.equipment)} · Project ${val(r.projectNumber ?? '')} · ${val(r.machineNumbers)}\n${val(r.servicePeriod)} · ${val(r.technicians)}`, { x: 0.6, y: 5.8, w: 7.4, h: 0.8, fontFace: 'Arial', fontSize: 13, color: MUTED, margin: 0 });
   const rx = W * 0.63;
   c.addShape('rect', { x: rx, y: 0, w: W - rx, h: 7.5, fill: { color: NAVY }, line: { color: NAVY, width: 0 } });
   c.addShape('rect', { x: rx, y: 0, w: 0.09, h: 7.5, fill: { color: ACCENT }, line: { color: ACCENT, width: 0 } });
@@ -75,7 +75,7 @@ export async function downloadPptx(r: ServiceReport, b: Branding) {
   // 3 Ausgangslage
   cards(content('Background', 'Initial situation'), [
     { title: 'Initial situation and objective', text: val(r.initialSituation) },
-    { title: 'Equipment', text: `${val(r.equipment)}\nMachine number(s): ${val(r.machineNumbers)}` },
+    { title: 'Equipment', text: `${val(r.equipment)}\nProject number: ${val(r.projectNumber ?? '')}\nMachine number(s): ${val(r.machineNumbers)}` },
     { title: 'Type of assignment', text: `${val(r.assignmentType)}\nService period: ${val(r.servicePeriod)}` },
   ]);
 

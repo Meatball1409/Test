@@ -166,6 +166,8 @@ export interface ServiceReport {
   site: string;
   equipment: string;
   machineNumbers: string;
+  /** Projektnummer – Pflicht im Berichtskopf, danach wird in Confluence gesucht */
+  projectNumber?: string;
   technicians: string;
   assignmentType: string;
   initialSituation: string;
