@@ -1,4 +1,5 @@
 import { Logo } from '../brand';
+import { routeParam } from '../App';
 import { FsmSettingsCard } from './FsmParts';
 import { ConcurSettingsCard } from './ConcurParts';
 import { ConfluenceSettingsCard, OneDriveSettingsCard } from './ConfluenceParts';
@@ -16,6 +17,11 @@ export default function SettingsPage() {
   const s = useSettings();
   const toast = useToast();
   const [storage, setStorage] = useState<string | null>(null);
+  // Direktsprung, z. B. #/einstellungen/confluence von der Startseite
+  useEffect(() => {
+    const id = routeParam();
+    if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+  }, []);
   useEffect(() => {
     void storageSelfTest().then((r) => setStorage(r ?? 'ok'));
     const t = window.setInterval(() => void storageSelfTest().then((r) => setStorage(r ?? 'ok')), 5000);
