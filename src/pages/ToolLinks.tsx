@@ -31,10 +31,10 @@ export const MUKNOWS: ToolDef = {
 };
 export const MACHINE_CONFIG: ToolDef = {
   id: 'machineconfig', title: 'Machine Config Suche', icon: 'search', urlKey: 'machineConfigUrl', queryKey: 'machineConfigQueryUrl',
-  tileSub: 'Maschinen-Konfiguration', intro: 'Internes Werkzeug zur Suche nach Maschinenkonfigurationen – als Verlinkung.',
+  tileSub: 'nur im Firmennetz', intro: 'Internes Werkzeug zur Suche nach Maschinenkonfigurationen – als Verlinkung.',
   urlPlaceholder: 'http://muwo-st3:5000/search', queryPlaceholder: 'http://muwo-st3:5000/search?q={q}', ask: 'Suchen', askPlaceholder: 'Maschinennummer, z. B. 150374',
   ctx: 'In Machine Config suchen', ctxQuery: (n, s) => (s ?? '').split(/[,;\s]+/).find(Boolean) || machineQuery(n), internalHttp: true,
-  note: 'Nur im Firmennetz bzw. per VPN erreichbar.',
+  note: 'Nur im Multivac-Netz erreichbar (Firmenlaptop bzw. Firmen-WLAN/VPN) – nicht von privaten Geräten.',
 };
 export const TOOLS = [MUKNOWS, MACHINE_CONFIG];
 
