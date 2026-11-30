@@ -4,7 +4,7 @@ import { navigate, routeParam } from '../App';
 import { CopyButton, download, Empty, eur, Field, PageHeader, useToast } from '../components';
 import { db, useSettings } from '../db';
 import { formatDateDE, todayISO, uid } from '../lib/dates';
-import { DEFAULT_CHECKLIST, EXPENSE_CATEGORIES, tripCosts } from '../lib/travel';
+import { EXPENSE_CATEGORIES, tripCosts } from '../lib/travel';
 import type { Trip } from '../lib/types';
 import { aaUrl, allowance, COUNTRIES, entriesFor, fallbackHint, isDomestic, onSite } from '../lib/visa';
 import { VisaCard } from './Visa';
@@ -25,13 +25,13 @@ export default function Trips() {
     <button key={t.id} className="card item" onClick={() => navigate('reisen', t.id)}>
       <b>{t.title || t.destination || 'Reise'} <ConcurTag t={t} /></b>
       <span>{t.customer}{t.destination ? ` · ${t.destination}` : ''}</span>
-      <small>{t.departure ? formatDateDE(t.departure.slice(0, 10)) : '?'} – {t.return ? formatDateDE(t.return.slice(0, 10)) : '?'} · {TRANSPORT[t.transport]} · Checkliste {t.checklist.filter((c) => c.done).length}/{t.checklist.length}</small>
+      <small>{t.departure ? formatDateDE(t.departure.slice(0, 10)) : '?'} – {t.return ? formatDateDE(t.return.slice(0, 10)) : '?'} · {TRANSPORT[t.transport]}</small>
     </button>
   );
   return (
     <>
       <PageHeader title="Reiseplanung" actions={<><ConcurSyncButton /><button className="btn primary" onClick={() => navigate('reisen', 'neu')}>+ Neue Reise</button></>} />
-      {trips.length === 0 && <Empty>Noch keine Reisen. Plane Anreise, Hotel, Packliste und rechne Spesen & Verpflegungspauschalen automatisch.</Empty>}
+      {trips.length === 0 && <Empty>Noch keine Reisen. Plane Anreise und Hotel und rechne Spesen & Verpflegungspauschalen automatisch.</Empty>}
       {upcoming.length > 0 && <><h2 className="h2">Anstehend</h2><div className="cards">{upcoming.map(row)}</div></>}
       {past.length > 0 && <><h2 className="h2">Vergangen</h2><div className="cards">{past.map(row)}</div></>}
     </>
@@ -42,7 +42,6 @@ function TripEditor({ param }: { param: string }) {
   const s = useSettings();
   const toast = useToast();
   const [t, setT] = useState<Trip | null>(null);
-  const [newItem, setNewItem] = useState('');
   const [scanFor, setScanFor] = useState<string | null>(null);
   const created = useRef(false);
 
@@ -55,7 +54,7 @@ function TripEditor({ param }: { param: string }) {
         const trip: Trip = {
           id: uid(), title: '', customer: '', destination: '', country: 'Deutschland', departure: `${d}T06:00`, return: `${d}T18:00`,
           transport: 'firmenwagen', km: 0, breakfasts: 0, lunches: 0, dinners: 0,
-          checklist: DEFAULT_CHECKLIST.map((text) => ({ id: uid(), text, done: false })), expenses: [],
+          expenses: [],
         };
         await db.trips.add(trip);
         history.replaceState(null, '', `#/reisen/${trip.id}`);
@@ -141,23 +140,8 @@ function TripEditor({ param }: { param: string }) {
             {links.length > 0 && <div className="links">{links.map(([l, u]) => <a key={l} className="btn small" href={u} target="_blank" rel="noreferrer">{l} ↗</a>)}</div>}
           </section>
 
-          {!isDomestic(t.country) && <EntryInfo trip={t} onApplyAllowance={(full, partial) => setT({ ...t, mealFullOverride: full, mealPartialOverride: partial })}
-            onAddChecklist={(items) => setT({ ...t, checklist: [...t.checklist, ...items.filter((x) => !t.checklist.some((c) => c.text === x)).map((text) => ({ id: uid(), text, done: false }))] })} />}
+          {!isDomestic(t.country) && <EntryInfo trip={t} onApplyAllowance={(full, partial) => setT({ ...t, mealFullOverride: full, mealPartialOverride: partial })} />}
 
-          <section className="card">
-            <div className="card-head"><h2>Packliste</h2><small className="muted">{t.checklist.filter((c) => c.done).length}/{t.checklist.length} erledigt</small></div>
-            <ul className="checklist">
-              {t.checklist.map((c) => (
-                <li key={c.id}>
-                  <label><input type="checkbox" checked={c.done} onChange={() => set('checklist', t.checklist.map((x) => (x.id === c.id ? { ...x, done: !x.done } : x)))} /> <span className={c.done ? 'done' : ''}>{c.text}</span></label>
-                  <button className="icon" aria-label="Entfernen" onClick={() => set('checklist', t.checklist.filter((x) => x.id !== c.id))}>✕</button>
-                </li>
-              ))}
-            </ul>
-            <form className="row" onSubmit={(e) => { e.preventDefault(); if (newItem.trim()) { set('checklist', [...t.checklist, { id: uid(), text: newItem.trim(), done: false }]); setNewItem(''); } }}>
-              <input value={newItem} onChange={(e) => setNewItem(e.target.value)} placeholder="Eigener Punkt …" /><button className="btn">+</button>
-            </form>
-          </section>
 
           <section className="card">
             <div className="card-head"><h2>Belege / Ausgaben</h2><button className="btn small" onClick={exportCsv}>CSV</button></div>
@@ -215,7 +199,7 @@ function TripEditor({ param }: { param: string }) {
   );
 }
 
-function EntryInfo({ trip, onApplyAllowance, onAddChecklist }: { trip: Trip; onApplyAllowance: (full: number, partial: number) => void; onAddChecklist: (items: string[]) => void }) {
+function EntryInfo({ trip, onApplyAllowance }: { trip: Trip; onApplyAllowance: (full: number, partial: number) => void }) {
   const entries = entriesFor(trip.country);
   const sp = allowance(entries[0]?.c ?? trip.country);
   const site = onSite(entries[0]?.c ?? trip.country);
@@ -237,10 +221,10 @@ function EntryInfo({ trip, onApplyAllowance, onAddChecklist }: { trip: Trip; onA
             : hint.kind === 'embassy' ? 'Visum nur über Botschaft oder Konsulat.' : 'Visumfrei für Kurzaufenthalte – keine Vorab-Anmeldung nötig.'}
         </p>
       ) : <p className="muted">Land nicht im Visa-Kompass. Bitte beim <a href="https://www.auswaertiges-amt.de/de/reiseundsicherheit" target="_blank" rel="noreferrer">Auswärtigen Amt</a> prüfen.</p>}
+      {todo.length > 0 && <><h3 className="h3">Vor der Reise erledigen</h3><ul className="todo">{todo.map((x) => <li key={x}>{x}</li>)}</ul></>}
       <div className="row" style={{ marginTop: '.8rem' }}>
         {sp && <button className="btn" disabled={applied} onClick={() => onApplyAllowance(sp.full, sp.partial)}>{applied ? '✓ BMF-Pauschale übernommen' : `BMF-Pauschale übernehmen (${sp.full} / ${sp.partial} €)`}</button>}
         {sp?.cities.map((c) => <button key={c.name} className="btn small" onClick={() => onApplyAllowance(c.full, c.partial)}>{c.name}: {c.full} / {c.partial} €</button>)}
-        {todo.length > 0 && <button className="btn" onClick={() => onAddChecklist(todo)}>Einreise-Punkte in Packliste</button>}
       </div>
     </section>
   );

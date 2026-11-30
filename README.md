@@ -63,6 +63,7 @@ Anmeldung und Konten bleiben vollständig bei der IT: In der SAP-FSM-App läuft 
 die FSM-Anmeldung des Technikers – siehe [docs/FSM_INTEGRATION.md](docs/FSM_INTEGRATION.md).
 SAP Concur (Reisekosten) wird über die Integrationsplattform der IT angebunden – siehe [docs/CONCUR_INTEGRATION.md](docs/CONCUR_INTEGRATION.md).
 Confluence ist als Verlinkung eingebunden (Suche, Lieblingsseiten, Maschinensuche an Einsatz und Bericht) – Anmeldung über den Firmen-Login in Confluence, Voreinstellung per `VITE_CONFLUENCE_URL`.
+Microsoft OneDrive: Button im Schnellzugriff (Firmenkonto), Voreinstellung per `VITE_ONEDRIVE_URL`.
 
 ## Wichtige Hinweise
 

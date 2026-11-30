@@ -44,19 +44,4 @@ export function tripCosts(trip: Trip, s: Settings) {
   return { meals, mileage, expenses, total: round2(meals.net + mileage + expenses) };
 }
 
-export const DEFAULT_CHECKLIST = [
-  'Reisepass / Personalausweis (Gültigkeit prüfen)',
-  'Visum / A1-Bescheinigung (EU-Entsendung)',
-  'Laptop + Netzteil + Service-Software / Lizenzdongle',
-  'Diagnosekabel, USB-Stick, Netzwerkkabel',
-  'Werkzeugkoffer / Messgeräte (Kalibrierung prüfen)',
-  'PSA: Sicherheitsschuhe, Gehörschutz, Brille, Handschuhe',
-  'Ersatzteile / Lieferschein',
-  'Auftrag, Maschinennummer, Ansprechpartner vor Ort',
-  'Hotel- und Mietwagen-Bestätigung',
-  'Firmenkreditkarte / Bargeld Landeswährung',
-  'Reiseadapter / Powerbank',
-  'Kunden-Sicherheitsunterweisung / Zugangsdaten',
-];
-
 export const EXPENSE_CATEGORIES = ['Hotel', 'Flug', 'Bahn', 'Mietwagen', 'Tanken', 'Parken', 'Maut', 'Taxi / ÖPNV', 'Bewirtung', 'Sonstiges'];
