@@ -390,3 +390,24 @@ a.tag:hover { text-decoration: underline; }
 .todo { margin: .2rem 0 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: .3rem; font-size: .92rem; }
 a.tile { text-decoration: none; }
 section.card[id] { scroll-margin-top: 80px; }
+
+/* Länder & Verpflegung */
+.stages { display: flex; flex-direction: column; gap: .7rem; margin: .6rem 0 .8rem; }
+.stage { display: flex; flex-wrap: wrap; gap: .5rem .6rem; align-items: flex-end; padding-bottom: .7rem; border-bottom: 1px solid var(--line); }
+.stage > label { display: flex; flex-direction: column; gap: .2rem; min-width: 0; flex: 1 1 10rem; }
+.stage > label:first-child { flex: 0 1 10rem; }
+.stage > .icon { order: 6; margin-left: auto; align-self: center; }
+.stage .rate label { display: flex; flex-direction: column; gap: .2rem; }
+.stage label > span { font-size: .75rem; color: var(--muted); font-weight: 600; }
+.stage .rate { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .8rem; min-width: 0; flex: 1 1 calc(100% - 3rem); order: 5; }
+.stage .rate label { width: 5.5rem; }
+.stage .rate small { color: var(--muted); }
+.stage .rate.warn small { color: var(--warn); font-weight: 600; }
+.stage .rate .link { background: none; border: 0; padding: 0; color: var(--accent-2); cursor: pointer; text-decoration: underline; font-size: .78rem; }
+@media (max-width: 700px) { .stage > label { flex: 1 1 8rem; } }
+.mealbtns { display: inline-flex; gap: .25rem; margin-left: .4rem; vertical-align: middle; }
+.mealbtns button { width: 1.7rem; height: 1.5rem; border-radius: 6px; border: 1px solid var(--line); background: var(--field); color: var(--muted); font: 700 .72rem/1 system-ui, sans-serif; cursor: pointer; padding: 0; }
+.mealbtns button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.sumtable.meals td small { display: inline; }
+.sumtable .neg { color: var(--neg); }
+.result.small { font-size: .85rem; padding: .5rem .7rem; }

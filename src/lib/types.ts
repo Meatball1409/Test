@@ -191,6 +191,16 @@ export interface TripConcur {
   mileage?: { id: string; hash: string };
   syncedAt?: string;
 }
+export interface TripStage {
+  id: string;
+  from: string; // 'YYYY-MM-DD' – gilt ab diesem Tag
+  country: string;
+  city?: string;
+  /** eigener Betrag, falls das Land nicht in der BMF-Tabelle steht oder die Firma abweicht */
+  full?: number;
+  partial?: number;
+}
+export interface MealsProvided { b?: boolean; l?: boolean; d?: boolean }
 export interface ChecklistItem { id: string; text: string; done: boolean }
 
 export interface Trip {
@@ -209,8 +219,13 @@ export interface Trip {
   breakfasts: number;
   lunches: number;
   dinners: number;
-  mealFullOverride?: number; // Auslandspauschale
+  /** früher: eine Auslandspauschale je Reise (wird als eigener Betrag des ersten Abschnitts weiterverwendet) */
+  mealFullOverride?: number;
   mealPartialOverride?: number;
+  /** Reiseabschnitte: ab welchem Tag in welchem Land/Ort (für Pauschalen je Tag) */
+  stages?: TripStage[];
+  /** gestellte Mahlzeiten je Tag ('YYYY-MM-DD') */
+  meals?: Record<string, MealsProvided>;
   /** frühere Packliste – wird nicht mehr angezeigt, bleibt in alten Daten erhalten */
   checklist?: ChecklistItem[];
   expenses: Expense[];
