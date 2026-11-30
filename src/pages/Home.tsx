@@ -2,7 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { navigate } from '../App';
 import { Icon } from '../icons';
 import { FsmActivitiesCard } from './FsmParts';
-import { ConfluenceCard, MuKnowsCard } from './ConfluenceParts';
+import { ConfluenceCard } from './ConfluenceParts';
+import { ToolCard, ToolTile, TOOLS } from './ToolLinks';
 import { db, useSettings } from '../db';
 import { addDays, formatDateDE, isoWeek, todayISO, weekday, weekdayShort } from '../lib/dates';
 import { holidayName } from '../lib/holidays';
@@ -53,7 +54,7 @@ export default function Home() {
 
       <FsmActivitiesCard />
       <ConfluenceCard />
-      <MuKnowsCard />
+      {TOOLS.map((d) => <ToolCard key={d.id} d={d} />)}
 
       <div className="grid2">
         <section className="card">
@@ -79,9 +80,7 @@ export default function Home() {
             {s.confluenceUrl
               ? <a className="tile" href={s.confluenceUrl} target="_blank" rel="noopener noreferrer"><Icon name="book" size={22} /><b>Confluence</b><small>Wissen öffnen ↗</small></a>
               : <button className="tile" onClick={() => navigate('einstellungen', 'confluence')}><Icon name="book" size={22} /><b>Confluence</b><small>Adresse einrichten</small></button>}
-            {s.muknowsUrl
-              ? <a className="tile" href={s.muknowsUrl} target="_blank" rel="noopener noreferrer"><Icon name="spark" size={22} /><b>MuKnows</b><small>Dokumente finden ↗</small></a>
-              : <button className="tile" onClick={() => navigate('einstellungen', 'muknows')}><Icon name="spark" size={22} /><b>MuKnows</b><small>Adresse einrichten</small></button>}
+            {TOOLS.map((d) => <ToolTile key={d.id} d={d} s={s} />)}
             {s.oneDriveUrl && <a className="tile" href={s.oneDriveUrl} target="_blank" rel="noopener noreferrer"><Icon name="cloud" size={22} /><b>OneDrive</b><small>Dateien öffnen ↗</small></a>}
           </div>
           {trips.length > 0 && <><h3>Anstehende Reisen</h3><ul className="list">

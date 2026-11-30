@@ -97,6 +97,9 @@ export interface Settings {
   /** MuKnows (hausinterne KI zur Dokumentensuche): Startadresse und optional Frage-Link mit {q} */
   muknowsUrl: string;
   muknowsQueryUrl: string;
+  /** Machine Config Suche (internes Werkzeug im Firmennetz): Adresse und optional Such-Link mit {q} */
+  machineConfigUrl: string;
+  machineConfigQueryUrl: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -137,6 +140,8 @@ export const DEFAULT_SETTINGS: Settings = {
   oneDriveUrl: import.meta.env.VITE_ONEDRIVE_URL || 'https://www.office.com/launch/onedrive',
   muknowsUrl: import.meta.env.VITE_MUKNOWS_URL || '',
   muknowsQueryUrl: import.meta.env.VITE_MUKNOWS_QUERY_URL || '',
+  machineConfigUrl: import.meta.env.VITE_MACHINE_CONFIG_URL || 'http://muwo-st3:5000/search',
+  machineConfigQueryUrl: import.meta.env.VITE_MACHINE_CONFIG_QUERY_URL || '',
 };
 
 export interface Snippet {

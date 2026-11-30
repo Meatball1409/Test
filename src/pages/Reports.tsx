@@ -12,7 +12,8 @@ import { fillTemplate, placeholders } from '../lib/templates';
 import type { NumberedItem, ServiceReport } from '../lib/types';
 import { printReport, ReportPreview } from './ReportDoc';
 import { FsmSendButton } from './FsmParts';
-import { ConfluenceSearchLink, MuKnowsLink } from './ConfluenceParts';
+import { ConfluenceSearchLink } from './ConfluenceParts';
+import { ToolLinks } from './ToolLinks';
 import { cachedActivities } from '../fsmSync';
 
 const ASSIGNMENTS = ['Repair', 'Preventive maintenance', 'Commissioning', 'Installation', 'Training', 'Format change', 'Retrofit', 'Remote support', 'Inspection'];
@@ -201,7 +202,7 @@ function ReportEditor({ id }: { id: string }) {
               <dl className="rows">
                 <dt>Kunde</dt><dd>{r.customer || '—'}</dd>
                 <dt>Standort</dt><dd>{r.site || '—'}</dd>
-                <dt>Maschine</dt><dd>{r.machineNumbers || '—'}{r.equipment ? <> · {r.equipment}</> : null}<br /><ConfluenceSearchLink name={r.equipment} serial={r.machineNumbers} /> <MuKnowsLink name={r.equipment} serial={r.machineNumbers} /></dd>
+                <dt>Maschine</dt><dd>{r.machineNumbers || '—'}{r.equipment ? <> · {r.equipment}</> : null}<br /><ConfluenceSearchLink name={r.equipment} serial={r.machineNumbers} /> <ToolLinks name={r.equipment} serial={r.machineNumbers} /></dd>
                 <dt>Zeitraum</dt><dd>{r.servicePeriod || '—'}</dd>
                 <dt>Techniker</dt><dd>{r.technicians || '—'}</dd>
               </dl>
