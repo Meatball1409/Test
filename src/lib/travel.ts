@@ -96,8 +96,12 @@ export const round2 = (n: number) => Math.round(n * 100) / 100;
 export function tripCosts(trip: Trip, s: Settings) {
   const meals = mealAllowance(trip, s);
   const mileage = ['auto'].includes(trip.transport) ? round2(trip.km * s.kmRate) : 0;
-  const expenses = round2(trip.expenses.reduce((a, e) => a + (Number(e.amount) || 0), 0));
-  return { meals, mileage, expenses, total: round2(meals.net + mileage + expenses) };
+  const eur = (e: Trip['expenses'][number]) => !e.currency || e.currency === 'EUR';
+  const expenses = round2(trip.expenses.filter(eur).reduce((a, e) => a + (Number(e.amount) || 0), 0));
+  // Belege in Fremdwährung: getrennt ausweisen (Umrechnung macht Concur bzw. die Abrechnung)
+  const foreign: Record<string, number> = {};
+  for (const e of trip.expenses) if (!eur(e) && Number(e.amount) > 0) foreign[e.currency!] = round2((foreign[e.currency!] ?? 0) + Number(e.amount));
+  return { meals, mileage, expenses, foreign, total: round2(meals.net + mileage + expenses) };
 }
 
 export const EXPENSE_CATEGORIES = ['Hotel', 'Flug', 'Bahn', 'Mietwagen', 'Tanken', 'Parken', 'Maut', 'Taxi / ÖPNV', 'Bewirtung', 'Sonstiges'];

@@ -53,6 +53,13 @@ Gateway unter derselben Firmen-Adresse (gleiche Anmeldung, kein CORS). Dann in T
 - Nur eigene Reisen und Abrechnungen des angemeldeten Technikers.
 - TechDesk speichert keine Concur-Zugangsdaten; Belegscans liegen bis zum Senden nur auf dem Gerät.
 
+## Belege hochladen und auslesen (in TechDesk)
+Belege können als PDF, Word (.docx), E-Mail (.eml), HTML/Text oder Foto hochgeladen werden. TechDesk liest sie
+**auf dem Gerät** aus (pdf.js, eigener Word-Leser, Texterkennung Tesseract – offline mitgeliefert, kein Cloud-Dienst)
+und schlägt Datum, Betrag, Währung, Kategorie und Anbieter vor; der Techniker bestätigt. An Concur geht eine
+hochgeladene PDF unverändert, Fotos/Scans als PDF, Word/E-Mail als PDF-Textfassung; die Währung je Beleg wird
+mitgesendet (`currency`).
+
 ## Belegscanner (in TechDesk)
 Foto aufnehmen → Belegkanten werden automatisch erkannt (Ecken verschiebbar) → Perspektive wird entzerrt →
 Scan-Filter (Dokument/Graustufen/Farbe) → mehrere Seiten → eine PDF (A4). Alles auf dem Gerät, ohne Server.

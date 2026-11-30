@@ -10,7 +10,9 @@ import { aaUrl, COUNTRIES, entriesFor, fallbackHint, isDomestic, onSite } from '
 import { VisaCard } from './Visa';
 import { ConcurSyncButton, ConcurTag, ConcurTripCard } from './ConcurParts';
 import { editable, pagesOf } from '../lib/concur';
-import { ReceiptScanner } from './ReceiptScanner';
+import { openPdf, ReceiptScanner } from './ReceiptScanner';
+import { ACCEPT, analyzeScan, autoLabel, importFile } from '../receiptImport';
+import type { Expense } from '../lib/types';
 
 const TRANSPORT: Record<Trip['transport'], string> = { auto: 'Privat-PKW', firmenwagen: 'Firmenwagen', flug: 'Flug', bahn: 'Bahn' };
 
@@ -43,6 +45,8 @@ function TripEditor({ param }: { param: string }) {
   const toast = useToast();
   const [t, setT] = useState<Trip | null>(null);
   const [scanFor, setScanFor] = useState<string | null>(null);
+  const [fileFor, setFileFor] = useState<string | null>(null);
+  const [busy, setBusy] = useState<Record<string, string>>({});
   const created = useRef(false);
 
   useEffect(() => {
@@ -100,12 +104,35 @@ function TripEditor({ param }: { param: string }) {
     '', 'VERPFLEGUNGSMEHRAUFWAND',
     ...costs.meals.days.map((d) => `- ${formatDateDE(d.date)} ${d.label} (${rateLabel(d.rate)}): ${d.amount.toFixed(2)} EUR${d.deduction ? ` - Kürzung ${d.deduction.toFixed(2)} EUR` : ''}`),
     `Kürzung gestellte Mahlzeiten gesamt: -${costs.meals.deductions.toFixed(2)} EUR`, `Summe: ${costs.meals.net.toFixed(2)} EUR`,
-    '', 'BELEGE', ...t.expenses.map((e) => `- ${formatDateDE(e.date)} ${e.category}: ${Number(e.amount).toFixed(2)} EUR${e.note ? ` (${e.note})` : ''}`),
-    `Summe Belege: ${costs.expenses.toFixed(2)} EUR`, '', `GESAMT: ${costs.total.toFixed(2)} EUR`,
+    '', 'BELEGE', ...t.expenses.map((e) => `- ${formatDateDE(e.date)} ${e.category}: ${Number(e.amount).toFixed(2)} ${e.currency ?? 'EUR'}${e.note ? ` (${e.note})` : ''}`),
+    `Summe Belege: ${costs.expenses.toFixed(2)} EUR${Object.entries(costs.foreign).map(([c, v]) => ` + ${v.toFixed(2)} ${c}`).join('')}`, '', `GESAMT: ${costs.total.toFixed(2)} EUR`,
   ].join('\n');
 
+  async function readFile(id: string, file: File, replace = false) {
+    const show = (msg: string) => setBusy((b) => ({ ...b, [id]: msg }));
+    show('Beleg wird gelesen …');
+    try {
+      const cur = (await db.trips.get(t!.id))?.expenses.find((y) => y.id === id) ?? t!.expenses.find((y) => y.id === id) ?? { id, date: t!.departure.slice(0, 10), category: 'Sonstiges', amount: 0 };
+      const base = replace ? { ...cur, amount: 0, note: '' } : cur;
+      const r = await importFile(file, t!, base, show);
+      setT((p) => p && ({ ...p, expenses: p.expenses.map((y) => (y.id === id ? { ...y, ...r.patch } : y)) }));
+      toast(r.found ? `${file.name}: Werte erkannt – bitte prüfen` : r.via === 'none' ? `${file.name}: gespeichert (Inhalt nicht lesbar – bitte Werte eintragen)` : `${file.name}: gespeichert, keine Werte erkannt`);
+    } catch (e) { toast((e as Error).message); }
+    setBusy((b) => { const n = { ...b }; delete n[id]; return n; });
+  }
+  async function readScan(x: Expense, page: string) {
+    const show = (msg: string) => setBusy((b) => ({ ...b, [x.id]: msg }));
+    show('Texterkennung wird geladen …');
+    try {
+      const patch = await analyzeScan(page, t!, x, show);
+      setT((p) => p && ({ ...p, expenses: p.expenses.map((y) => (y.id === x.id ? { ...y, ...patch } : y)) }));
+      if (patch.auto?.length) toast('Werte aus dem Scan erkannt – bitte prüfen');
+    } catch (e) { toast('Texterkennung nicht möglich: ' + (e as Error).message); }
+    setBusy((b) => { const n = { ...b }; delete n[x.id]; return n; });
+  }
+
   function exportCsv() {
-    const rows = [['Datum', 'Kategorie', 'Betrag', 'Notiz'], ...t!.expenses.map((e) => [formatDateDE(e.date), e.category, String(e.amount).replace('.', ','), e.note ?? ''])];
+    const rows = [['Datum', 'Kategorie', 'Betrag', 'Währung', 'Notiz'], ...t!.expenses.map((e) => [formatDateDE(e.date), e.category, String(e.amount).replace('.', ','), e.currency ?? 'EUR', e.note ?? ''])];
     download(`Spesen_${(t!.title || t!.destination || 'Reise').replace(/\W+/g, '_')}.csv`, '﻿' + rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(';')).join('\r\n'), 'text/csv;charset=utf-8');
   }
 
@@ -148,26 +175,52 @@ function TripEditor({ param }: { param: string }) {
           <section className="card">
             <div className="card-head"><h2>Belege / Ausgaben</h2><button className="btn small" onClick={exportCsv}>CSV</button></div>
             {t.expenses.map((x) => {
-              const upd = (patch: Partial<typeof x>) => set('expenses', t.expenses.map((y) => (y.id === x.id ? { ...y, ...patch } : y)));
+              const upd = (patch: Partial<Expense>) => setT((p) => p && ({ ...p, expenses: p.expenses.map((y) => (y.id === x.id ? { ...y, ...patch, auto: 'auto' in patch ? patch.auto : y.auto?.filter((k) => !(k in patch)) } : y)) }));
               const locked = !editable(t) && !!x.concur;
+              const pages = pagesOf(x);
+              const kindTag = x.receiptFile ? (x.receiptFile.name.split('.').pop() ?? 'Datei').toUpperCase().slice(0, 4) : pages.length ? `PDF${pages.length > 1 ? ' ' + pages.length : ''}` : '';
+              const cur = x.currency ?? 'EUR';
               return (
-              <div key={x.id} className="expense">
-                <input type="date" disabled={locked} value={x.date} onChange={(e) => upd({ date: e.target.value })} />
-                <select disabled={locked} value={x.category} onChange={(e) => upd({ category: e.target.value })}>{EXPENSE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
-                <input type="number" disabled={locked} step="0.01" min={0} value={x.amount} onChange={(e) => upd({ amount: Number(e.target.value) })} aria-label="Betrag" />
-                <input disabled={locked} value={x.note ?? ''} placeholder="Notiz" onChange={(e) => upd({ note: e.target.value })} />
-                <button className={`receipt${pagesOf(x).length ? ' has' : ''}`} disabled={locked} title={pagesOf(x).length ? 'Beleg-Scan bearbeiten' : 'Beleg scannen'} aria-label="Beleg scannen" onClick={() => setScanFor(x.id)}>
-                  {pagesOf(x).length ? <><img src={pagesOf(x)[0]} alt="" /><i>PDF{pagesOf(x).length > 1 ? ` ${pagesOf(x).length}` : ''}</i></> : '📷'}</button>
+              <div key={x.id} className={`expense-wrap${x.auto?.length ? ' auto' : ''}`}>
+              <div className="expense">
+                <input type="date" disabled={locked} value={x.date} onChange={(e) => upd({ date: e.target.value })} className={x.auto?.includes('date') ? 'guess' : ''} />
+                <select disabled={locked} value={x.category} onChange={(e) => upd({ category: e.target.value })} className={x.auto?.includes('category') ? 'guess' : ''}>{EXPENSE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
+                <div className="amt">
+                  <input type="number" disabled={locked} step="0.01" min={0} value={x.amount} onChange={(e) => upd({ amount: Number(e.target.value) })} aria-label="Betrag" className={x.auto?.includes('amount') ? 'guess' : ''} />
+                  <select disabled={locked} value={cur} onChange={(e) => upd({ currency: e.target.value === 'EUR' ? undefined : e.target.value })} aria-label="Währung" className={x.auto?.includes('currency') ? 'guess' : ''}>
+                    {[...new Set([cur, ...CURRENCIES])].map((c) => <option key={c}>{c}</option>)}</select>
+                </div>
+                <input disabled={locked} value={x.note ?? ''} placeholder="Notiz / Anbieter" onChange={(e) => upd({ note: e.target.value })} className={x.auto?.includes('note') ? 'guess' : ''} />
+                <button className={`receipt${kindTag ? ' has' : ''}`} disabled={locked} title={kindTag ? 'Beleg ansehen/ändern' : 'Beleg scannen oder hochladen'} aria-label="Beleg" onClick={() => (x.receiptFile ? setFileFor(x.id) : setScanFor(x.id))}>
+                  {pages.length && !x.receiptFile ? <img src={pages[0]} alt="" /> : kindTag ? <span className="filetag">📄</span> : '📷'}{kindTag && <i>{kindTag}</i>}</button>
                 {x.concur ? <span className="sent" title="In Concur">✓</span> : <button className="icon" aria-label="Entfernen" onClick={() => set('expenses', t.expenses.filter((y) => y.id !== x.id))}>✕</button>}
+              </div>
+              {busy[x.id] ? <p className="auto-hint busy">{busy[x.id]}</p>
+                : x.auto?.length ? <p className="auto-hint">Aus dem Beleg erkannt: {x.auto.map((k) => autoLabel[k]).join(', ')} – bitte prüfen. <button className="link" onClick={() => upd({ auto: [] } as Partial<Expense>)}>Passt</button></p> : null}
               </div>
               );
             })}
             {scanFor && (() => {
               const x = t.expenses.find((y) => y.id === scanFor);
               return x ? <ReceiptScanner pages={pagesOf(x)} title={`Beleg ${x.date} ${x.category}`} onClose={() => setScanFor(null)}
-                onSave={(pages) => set('expenses', t.expenses.map((y) => (y.id === x.id ? { ...y, receiptPages: pages, receipt: undefined } : y)))} /> : null;
+                onFile={(f) => { setScanFor(null); void readFile(x.id, f); }}
+                onSave={(pages) => {
+                  setT((p) => p && ({ ...p, expenses: p.expenses.map((y) => (y.id === x.id ? { ...y, receiptPages: pages, receipt: undefined, receiptFile: undefined } : y)) }));
+                  if (pages.length && !(Number(x.amount) > 0)) void readScan(x, pages[0]);
+                }} /> : null;
             })()}
-            <button className="btn" onClick={() => set('expenses', [...t.expenses, { id: uid(), date: t.departure.slice(0, 10), category: 'Hotel', amount: 0 }])}>+ Beleg</button>
+            {fileFor && (() => {
+              const x = t.expenses.find((y) => y.id === fileFor);
+              return x?.receiptFile ? <ReceiptFileDialog x={x} onClose={() => setFileFor(null)}
+                onReplace={(f) => { setFileFor(null); void readFile(x.id, f, true); }}
+                onScan={() => { setFileFor(null); setScanFor(x.id); }}
+                onRemove={() => { setFileFor(null); setT((p) => p && ({ ...p, expenses: p.expenses.map((y) => (y.id === x.id ? { ...y, receiptFile: undefined, receiptPages: undefined } : y)) })); }} /> : null;
+            })()}
+            <div className="row wrap">
+              <button className="btn" onClick={() => set('expenses', [...t.expenses, { id: uid(), date: t.departure.slice(0, 10), category: 'Hotel', amount: 0 }])}>+ Beleg</button>
+              <button className="btn primary" onClick={() => pickFiles(true).then((files) => files.forEach((f) => { const id = uid(); setT((p) => p && ({ ...p, expenses: [...p.expenses, { id, date: p.departure.slice(0, 10), category: 'Sonstiges', amount: 0, note: '' }] })); void readFile(id, f); }))}>⬆ Beleg hochladen</button>
+            </div>
+            <p className="muted small">PDF, Word, E-Mail, Text oder Foto. TechDesk liest den Beleg auf dem Gerät aus und schlägt Datum, Betrag, Währung, Kategorie und Anbieter vor.</p>
           </section>
         </div>
 
@@ -190,7 +243,8 @@ function TripEditor({ param }: { param: string }) {
               {!t.meals && costs.meals.deductions > 0 && <tr><td>Kürzung Mahlzeiten (alte Angabe)</td><td className="r neg">−{eur(costs.meals.deductions)}</td></tr>}
               <tr className="sub"><td>Verpflegung</td><td className="r">{eur(costs.meals.net)}</td></tr>
               {t.transport === 'auto' && <tr><td>Kilometer ({t.km} × {s.kmRate.toFixed(2)} €)</td><td className="r">{eur(costs.mileage)}</td></tr>}
-              <tr><td>Belege</td><td className="r">{eur(costs.expenses)}</td></tr>
+              <tr><td>Belege (EUR)</td><td className="r">{eur(costs.expenses)}</td></tr>
+              {Object.entries(costs.foreign).map(([c, v]) => <tr key={c}><td>Belege in {c} <small>(Umrechnung bei der Abrechnung)</small></td><td className="r">{v.toLocaleString('de-DE', { minimumFractionDigits: 2 })} {c}</td></tr>)}
               <tr className="total"><td>Gesamt</td><td className="r">{eur(costs.total)}</td></tr>
             </tbody></table>
             {costs.meals.missing.length > 0 && <p className="result warn small">Keine Pauschale hinterlegt für {costs.meals.missing.join(', ')} – bitte unter „Länder & Verpflegung“ den Betrag eintragen.</p>}
@@ -274,3 +328,43 @@ function StagesCard({ t, onChange }: { t: Trip; onChange: (t: Trip) => void }) {
 }
 const knownRate = (st: TripStage, s: ReturnType<typeof useSettings>) => rateFor({ country: st.country, city: st.city }, s).source !== 'fehlt';
 const addDaysISO = (d: string, n: number) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+
+const CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF', 'CAD', 'AUD', 'JPY', 'CNY', 'INR', 'AED', 'SAR', 'TRY', 'PLN', 'CZK', 'HUF', 'RON', 'SEK', 'NOK', 'DKK', 'MXN', 'BRL', 'ZAR', 'SGD', 'KRW', 'THB'];
+
+function pickFiles(multiple: boolean): Promise<File[]> {
+  return new Promise((resolve) => {
+    const i = document.createElement('input');
+    i.type = 'file'; i.accept = ACCEPT; i.multiple = multiple;
+    i.onchange = () => resolve([...(i.files ?? [])]);
+    i.click();
+  });
+}
+
+/** Hochgeladene Originaldatei: ansehen, ersetzen, entfernen */
+function ReceiptFileDialog({ x, onClose, onReplace, onScan, onRemove }: { x: Expense; onClose: () => void; onReplace: (f: File) => void; onScan: () => void; onRemove: () => void }) {
+  const f = x.receiptFile!;
+  const view = () => {
+    if (f.type !== 'application/pdf' && pagesOf(x).length) { openPdf(pagesOf(x), f.name); return; }
+    const bin = atob(f.dataUrl.slice(f.dataUrl.indexOf(',') + 1));
+    const url = URL.createObjectURL(new Blob([Uint8Array.from(bin, (c) => c.charCodeAt(0))], { type: f.type }));
+    const w = window.open(url, '_blank');
+    if (!w) { const a = document.createElement('a'); a.href = url; a.download = f.name; a.click(); }
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  };
+  return (
+    <div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label="Beleg">
+        <header><h2>Beleg</h2><button className="icon" onClick={onClose} aria-label="Schließen">✕</button></header>
+        <div className="modal-body">
+          <p className="filename">📄 <b>{f.name}</b><br /><small className="muted">{Math.round((f.dataUrl.length * 0.75) / 1024)} KB · {f.type === 'application/pdf' ? 'geht als PDF an Concur' : pagesOf(x).length ? 'geht als PDF (Textfassung) an Concur' : 'Original gespeichert'}</small></p>
+          <div className="row wrap">
+            <button className="btn primary" onClick={view}>Ansehen</button>
+            <button className="btn" onClick={() => pickFiles(false).then(([n]) => n && onReplace(n))}>Andere Datei</button>
+            <button className="btn" onClick={onScan}>Stattdessen scannen</button>
+            <button className="btn danger" onClick={onRemove}>Entfernen</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

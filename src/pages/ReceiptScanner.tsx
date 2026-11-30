@@ -27,7 +27,7 @@ interface Shot { img: HTMLImageElement; rotate: number; canvas: HTMLCanvasElemen
 const FILTERS: [ScanFilter, string][] = [['dokument', 'Dokument'], ['grau', 'Graustufen'], ['farbe', 'Farbe']];
 
 /** Belegscanner: fotografieren, Ecken anpassen, Filter, mehrere Seiten → eine PDF */
-export function ReceiptScanner({ pages: initial, title, onSave, onClose }: { pages: string[]; title: string; onSave: (pages: string[]) => void; onClose: () => void }) {
+export function ReceiptScanner({ pages: initial, title, onSave, onClose, onFile }: { pages: string[]; title: string; onSave: (pages: string[]) => void; onClose: () => void; onFile?: (f: File) => void }) {
   const toast = useToast();
   const [pages, setPages] = useState(initial);
   const [shot, setShot] = useState<Shot | null>(null);
@@ -86,6 +86,7 @@ export function ReceiptScanner({ pages: initial, title, onSave, onClose }: { pag
       <div className="row wrap">
         <button className="btn primary" disabled={busy} onClick={() => take(true)}>📷 Foto aufnehmen</button>
         <button className="btn" disabled={busy} onClick={() => take(false)}>Aus Galerie</button>
+        {onFile && <button className="btn" disabled={busy} onClick={() => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.pdf,.docx,.txt,.eml,.htm,.html,application/pdf'; i.onchange = () => { const f = i.files?.[0]; if (f) onFile(f); }; i.click(); }}>PDF / Word hochladen</button>}
         {pages.length > 0 && <button className="btn ghost" onClick={() => openPdf(pages, title)}>PDF ansehen</button>}
       </div>
       {busy && <p className="muted small">Bild wird geladen …</p>}

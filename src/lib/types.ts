@@ -180,6 +180,12 @@ export interface Expense {
   receiptPages?: string[];
   /** älteres Einzelfoto (wird wie eine Seite behandelt) */
   receipt?: string;
+  /** hochgeladene Originaldatei (PDF, Word, E-Mail …) */
+  receiptFile?: { name: string; type: string; dataUrl: string };
+  /** Währung (ISO, Standard EUR) */
+  currency?: string;
+  /** aus dem Beleg erkannte, noch nicht bestätigte Felder */
+  auto?: ('date' | 'amount' | 'currency' | 'category' | 'note')[];
   /** SAP Concur: ID der Ausgabe und Stand der letzten Übertragung */
   concur?: { id: string; hash: string };
 }
