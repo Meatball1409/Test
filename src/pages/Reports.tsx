@@ -27,7 +27,7 @@ export default function Reports() {
   const [q, setQ] = useState('');
   const [creating, setCreating] = useState(() => param.startsWith('neu'));
   if (param && !param.startsWith('neu')) return <ReportEditor id={param} />;
-  const list = reports.filter((r) => [r.topic, r.customer, r.site, r.machineNumbers].join(' ').toLowerCase().includes(q.toLowerCase()));
+  const list = reports.filter((r) => [r.topic, r.customer, r.site, r.projectNumber, r.machineNumbers].join(' ').toLowerCase().includes(q.toLowerCase()));
   return (
     <>
       <PageHeader title="Serviceberichte" sub="Neuer Bericht → Kopf mit Kunde, Maschine, Zeitraum → Texte und Fotos ergänzen → als PDF, PowerPoint oder FSM-Text exportieren"
@@ -38,7 +38,7 @@ export default function Reports() {
           {list.map((r) => (
             <button key={r.id} className="card item" onClick={() => navigate('berichte', r.id)}>
               <b>{r.customer || 'Ohne Kunde'}{r.site ? ` · ${r.site}` : ''}</b>
-              <span>{r.topic || r.assignmentType || 'Servicebericht'} · Masch.-Nr. {r.machineNumbers || '—'}</span>
+              <span>{r.topic || r.assignmentType || 'Servicebericht'} {r.projectNumber ? ` · Projekt ${r.projectNumber}` : ''} · Masch.-Nr. {r.machineNumbers || '—'}</span>
               <small>{r.servicePeriod || '—'} · {r.findings.filter((f) => f.title || f.text || f.photos?.length).length} Feststellungen · {missingFields(r).length ? `${missingFields(r).length} Angaben fehlen` : 'vollständig'}</small>
             </button>
           ))}
@@ -70,7 +70,7 @@ function HeaderDialog({ initial, onClose, onSave }: { initial?: ServiceReport; o
     } else if (evId) void db.events.get(evId).then((ev) => ev && setR((x) => ({ ...x, customer: ev.customer ?? '', site: ev.location ?? '', machineNumbers: ev.machine ?? '', topic: ev.title, arrival: ev.startDate, departure: ev.endDate })));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const set = <K extends keyof ServiceReport>(k: K, v: ServiceReport[K]) => setR((x) => ({ ...x, [k]: v }));
-  const valid = r.customer.trim() && r.machineNumbers.trim() && r.arrival;
+  const valid = r.customer.trim() && r.projectNumber?.trim() && r.machineNumbers.trim() && r.arrival;
   async function save() {
     if (!valid) return;
     const dep = r.departure && r.departure >= r.arrival! ? r.departure : r.arrival;
@@ -85,6 +85,7 @@ function HeaderDialog({ initial, onClose, onSave }: { initial?: ServiceReport; o
       <div className="form">
         <Field label="Kunde *"><input autoFocus value={r.customer} onChange={(e) => set('customer', e.target.value)} placeholder="z. B. Musterfood GmbH" /></Field>
         <Field label="Standort"><input value={r.site} onChange={(e) => set('site', e.target.value)} placeholder="z. B. Kempten" /></Field>
+        <Field label="Projektnummer *"><input value={r.projectNumber ?? ''} onChange={(e) => set('projectNumber', e.target.value)} placeholder="z. B. 1234567" /></Field>
         <Field label="Maschinennummer(n) *"><input value={r.machineNumbers} onChange={(e) => set('machineNumbers', e.target.value)} placeholder="z. B. 123456" /></Field>
         <Field label="Maschine / Anlage"><input value={r.equipment} onChange={(e) => set('equipment', e.target.value)} placeholder="z. B. Thermoforming packaging machine R 245" /></Field>
         <Field label="Anreise / Beginn *"><input type="date" value={r.arrival ?? ''} onChange={(e) => setR((x) => ({ ...x, arrival: e.target.value, departure: !x.departure || x.departure < e.target.value ? e.target.value : x.departure }))} /></Field>
@@ -182,7 +183,7 @@ function ReportEditor({ id }: { id: string }) {
 
   return (
     <>
-      <PageHeader title={r.customer || 'Servicebericht'} sub={[r.site, r.machineNumbers && `Masch.-Nr. ${r.machineNumbers}`, r.servicePeriod].filter(Boolean).join(' · ')} actions={<>
+      <PageHeader title={r.customer || 'Servicebericht'} sub={[r.site, r.projectNumber && `Projekt ${r.projectNumber}`, r.machineNumbers && `Masch.-Nr. ${r.machineNumbers}`, r.servicePeriod].filter(Boolean).join(' · ')} actions={<>
         <button className="btn ghost" onClick={() => navigate('berichte')}>← Übersicht</button>
         <button className="btn" onClick={() => setPreview(true)}>⛶ Vorschau</button>
         <button className="btn primary" onClick={exportPdf}>PDF</button>
@@ -202,7 +203,8 @@ function ReportEditor({ id }: { id: string }) {
               <dl className="rows">
                 <dt>Kunde</dt><dd>{r.customer || '—'}</dd>
                 <dt>Standort</dt><dd>{r.site || '—'}</dd>
-                <dt>Maschine</dt><dd>{r.machineNumbers || '—'}{r.equipment ? <> · {r.equipment}</> : null}<br /><ConfluenceSearchLink name={r.equipment} serial={r.machineNumbers} /> <ToolLinks name={r.equipment} serial={r.machineNumbers} /></dd>
+                <dt>Projekt</dt><dd>{r.projectNumber || <span className="warn">fehlt – bitte im Kopf eintragen</span>}</dd>
+                <dt>Maschine</dt><dd>{r.machineNumbers || '—'}{r.equipment ? <> · {r.equipment}</> : null}<br /><ConfluenceSearchLink name={r.equipment} serial={r.machineNumbers} project={r.projectNumber} /> <ToolLinks name={r.equipment} serial={r.machineNumbers} /></dd>
                 <dt>Zeitraum</dt><dd>{r.servicePeriod || '—'}</dd>
                 <dt>Techniker</dt><dd>{r.technicians || '—'}</dd>
               </dl>

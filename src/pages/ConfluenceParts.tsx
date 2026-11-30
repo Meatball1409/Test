@@ -35,9 +35,10 @@ export function ConfluenceCard() {
 }
 
 /** Kontext-Link: Maschine eines Einsatzes oder Berichts in Confluence suchen */
-export function ConfluenceSearchLink({ name, serial, className = 'link' }: { name?: string; serial?: string; className?: string }) {
+export function ConfluenceSearchLink({ name, serial, project, className = 'link' }: { name?: string; serial?: string; project?: string; className?: string }) {
   const s = useSettings();
-  const q = machineQuery(name, serial);
+  // Projektnummer zuerst – danach wird in Confluence meistens gesucht
+  const q = project?.trim() || machineQuery(name, serial);
   if (!s.confluenceUrl || !q) return null;
   return <a className={className} href={searchUrl(s.confluenceUrl, q)} target="_blank" rel="noopener noreferrer">In Confluence suchen: {q} ↗</a>;
 }

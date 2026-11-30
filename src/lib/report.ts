@@ -9,7 +9,7 @@ export function emptyReport(id: string, technician = ''): ServiceReport {
   const now = new Date().toISOString();
   return {
     id, createdAt: now, updatedAt: now, topic: '', servicePeriod: '', customer: '', site: '', equipment: '',
-    machineNumbers: '', technicians: technician, assignmentType: '', initialSituation: '',
+    machineNumbers: '', projectNumber: '', technicians: technician, assignmentType: '', initialSituation: '',
     findings: [{ title: '', text: '' }], recommendations: [], conclusion: '', openItems: [],
   };
 }
@@ -21,7 +21,7 @@ export function missingFields(r: ServiceReport): string[] {
   const out: string[] = [];
   const req: [keyof ServiceReport, string][] = [
     ['servicePeriod', 'Service period'], ['customer', 'Customer'], ['site', 'Site'], ['equipment', 'Equipment'],
-    ['machineNumbers', 'Machine number(s)'], ['technicians', 'Service technician(s)'], ['assignmentType', 'Type of assignment'],
+    ['projectNumber', 'Project number'], ['machineNumbers', 'Machine number(s)'], ['technicians', 'Service technician(s)'], ['assignmentType', 'Type of assignment'],
     ['initialSituation', 'Initial situation and objective'], ['conclusion', 'Conclusion'],
   ];
   for (const [k, label] of req) if (!String(r[k] ?? '').trim()) out.push(label);
@@ -39,6 +39,7 @@ export function fsmText(r: ServiceReport): string {
   L.push(`Service period: ${v(r.servicePeriod)}`);
   L.push(`Customer / site: ${v(r.customer)} / ${v(r.site)}`);
   L.push(`Equipment: ${v(r.equipment)}`);
+  L.push(`Project number: ${v(r.projectNumber ?? '')}`);
   L.push(`Machine number(s): ${v(r.machineNumbers)}`);
   L.push(`Service technician(s): ${v(r.technicians)}`);
   L.push(`Type of assignment: ${v(r.assignmentType)}`, '');
@@ -95,7 +96,7 @@ export function reportPages(r: ServiceReport, b: Branding, summary = r.summary):
     <div class="cover-sub">${esc(v(r.assignmentType))}</div><div class="cover-bar"></div>
     <div class="cover-foot">Confidential – prepared for ${esc(v(r.customer))}</div></div>
     <div class="cover-right"><div class="meta">
-    ${[['Customer', r.customer], ['Site', r.site], ['Machine number', r.machineNumbers], ['Service date', r.servicePeriod], ['Service technician', r.technicians]]
+    ${[['Customer', r.customer], ['Site', r.site], ['Project number', r.projectNumber ?? ''], ['Machine number', r.machineNumbers], ['Service date', r.servicePeriod], ['Service technician', r.technicians]]
       .map(([k, x]) => `<div><span>${k}</span><b>${esc(v(x))}</b></div>`).join('')}
     </div></div></section>`;
 
@@ -104,7 +105,7 @@ export function reportPages(r: ServiceReport, b: Branding, summary = r.summary):
       .map(([k, x]) => `<div class="card"><h3>${k}</h3>${paras(x)}</div>`).join('')}</div>` : '';
   const n = (i: number) => String(i + (sum ? 1 : 0)).padStart(2, '0');
   const info = [['Service period', r.servicePeriod], ['Customer', r.customer], ['Site', r.site], ['Equipment', r.equipment],
-    ['Machine number(s)', r.machineNumbers], ['Service technician(s)', r.technicians], ['Type of assignment', r.assignmentType]]
+    ['Project number', r.projectNumber ?? ''], ['Machine number(s)', r.machineNumbers], ['Service technician(s)', r.technicians], ['Type of assignment', r.assignmentType]]
     .map(([k, x]) => `<tr><td>${k}</td><td>${esc(v(x))}</td></tr>`).join('');
   const page2 = shell(sum + sec(n(1), 'General information') + `<div class="card"><table class="info">${info}</table></div>`
     + sec(n(2), 'Initial situation and objective') + `<div class="card">${paras(r.initialSituation)}</div>`);
