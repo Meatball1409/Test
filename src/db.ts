@@ -120,6 +120,12 @@ export async function migrateDefaults() {
   // Reste der früheren Anmeldung/Server-Synchronisation entfernen (es gibt keinen TechDesk-Server mehr)
   await db.meta.bulkDelete(['dek', 'hashes', 'initialized', 'lastPull', 'lastSync', 'owner']).catch(() => {});
   try { Object.keys(localStorage).filter((k) => k.startsWith('sb-')).forEach((k) => localStorage.removeItem(k)); } catch { /* egal */ }
+  // Einmalig: Firmen-Confluence eintragen, falls noch keine Adresse gesetzt ist
+  if (!(await getMeta<boolean>('migrated-confluence'))) {
+    const cur = await db.settings.get('main');
+    if (cur && !cur.confluenceUrl) await db.settings.put({ ...cur, confluenceUrl: DEFAULT_SETTINGS.confluenceUrl });
+    await setMeta('migrated-confluence', true);
+  }
   if (await getMeta<boolean>('migrated-by')) return;
   const cur = await db.settings.get('main');
   if (cur && cur.state === 'BW') await db.settings.put({ ...cur, state: 'BY' });

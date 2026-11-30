@@ -129,7 +129,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mealPartial: 14,
   companyName: 'MULTIVAC',
   homeAddress: '',
-  confluenceUrl: import.meta.env.VITE_CONFLUENCE_URL || '',
+  confluenceUrl: import.meta.env.VITE_CONFLUENCE_URL || 'https://multivac.atlassian.net/wiki',
   confluenceLinks: [],
   oneDriveUrl: import.meta.env.VITE_ONEDRIVE_URL || 'https://www.office.com/launch/onedrive',
 };
