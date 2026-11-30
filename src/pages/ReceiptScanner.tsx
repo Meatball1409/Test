@@ -22,7 +22,7 @@ export function openPdf(pages: string[], title: string) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-interface Shot { img: HTMLImageElement; rotate: number; canvas: HTMLCanvasElement; preview: string; quad: Quad }
+export interface Shot { img: HTMLImageElement; rotate: number; canvas: HTMLCanvasElement; preview: string; quad: Quad }
 
 const FILTERS: [ScanFilter, string][] = [['dokument', 'Dokument'], ['grau', 'Graustufen'], ['farbe', 'Farbe']];
 
@@ -107,7 +107,7 @@ export function ReceiptScanner({ pages: initial, title, onSave, onClose, onFile 
   );
 }
 
-function CropView({ shot, onQuad }: { shot: Shot; onQuad: (q: Quad) => void }) {
+export function CropView({ shot, onQuad }: { shot: Shot; onQuad: (q: Quad) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<number | null>(null);
   const q = shot.quad ?? DEFAULT_QUAD;

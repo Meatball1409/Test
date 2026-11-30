@@ -53,6 +53,8 @@ export interface TimeEntry {
   fsm?: { activityId: string; code?: string };
 }
 
+export type MilesStatus = 'member' | 'ft' | 'senator' | 'hon';
+
 export interface Settings {
   id: 'main';
   name: string;
@@ -100,6 +102,14 @@ export interface Settings {
   /** Dokumenten-Download-Portal (Schaltpläne, 3D-Zeichnungen; nur im Firmennetz): Adresse und optional Such-Link mit {q} */
   pdmUrl: string;
   pdmQueryUrl: string;
+  /** Miles & More – nur auf diesem Gerät */
+  mmUrl: string;
+  mmStatus: MilesStatus;
+  mmNumber: string;
+  mmCardName: string;
+  mmValidUntil: string; // JJJJ-MM
+  mmFront: string; // Foto Vorderseite (JPEG-Data-URL)
+  mmBack: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -142,6 +152,13 @@ export const DEFAULT_SETTINGS: Settings = {
   muknowsQueryUrl: import.meta.env.VITE_MUKNOWS_QUERY_URL || '',
   pdmUrl: import.meta.env.VITE_PDM_URL || 'https://mu-pdmweb/DocumentDownloadPortal',
   pdmQueryUrl: import.meta.env.VITE_PDM_QUERY_URL || '',
+  mmUrl: 'https://www.miles-and-more.com',
+  mmStatus: 'member',
+  mmNumber: '',
+  mmCardName: '',
+  mmValidUntil: '',
+  mmFront: '',
+  mmBack: '',
 };
 
 export interface Snippet {
