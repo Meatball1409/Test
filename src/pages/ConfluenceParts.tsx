@@ -45,7 +45,7 @@ export function ConfluenceSettingsCard() {
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('');
   return (
-    <section className="card">
+    <section className="card" id="confluence">
       <h2>Confluence</h2>
       <p className="muted small">Verlinkung zu eurem Confluence – Anmeldung wie gewohnt mit dem Firmen-Login. TechDesk speichert keine Zugangsdaten. Auf dem Handy öffnen sich die Links in der Confluence-App, wenn sie installiert ist.</p>
       <div className="form">
