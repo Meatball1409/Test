@@ -138,6 +138,12 @@ export async function migrateDefaults() {
     await db.snippets.bulkAdd(DEFAULT_SNIPPETS.filter((x) => BEST_PRACTICE_IDS.includes(x.id) && !have.has(x.id)));
     await setMeta('snippets-bp-1', true);
   }
+  // Einmalig: beim Testen übernommene MuKnows-Variante zurücksetzen – MuKnows nimmt keine Fragen per Link an
+  if (!(await getMeta<boolean>('muknows-query-reset'))) {
+    const cur = await db.settings.get('main');
+    if (cur?.muknowsQueryUrl) await db.settings.put({ ...cur, muknowsQueryUrl: '' });
+    await setMeta('muknows-query-reset', true);
+  }
   if (await getMeta<boolean>('migrated-by')) return;
   const cur = await db.settings.get('main');
   if (cur && cur.state === 'BW') await db.settings.put({ ...cur, state: 'BY' });
