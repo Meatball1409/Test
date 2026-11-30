@@ -102,8 +102,8 @@ export default function SettingsPage() {
           <h2>Reisekosten</h2>
           <div className="form">
             <Field label="Kilometerpauschale (€/km)"><input type="number" step="0.01" value={s.kmRate} onChange={num('kmRate')} /></Field>
-            <Field label="Verpflegung 24 h (€)"><input type="number" step="0.5" value={s.mealFull} onChange={num('mealFull')} /></Field>
-            <Field label="Verpflegung An-/Abreise, >8 h (€)"><input type="number" step="0.5" value={s.mealPartial} onChange={num('mealPartial')} /></Field>
+            <Field label="Verpflegung Inland 24 h (€)" hint="Ausland automatisch je Land und Tag (BMF 2026)"><input type="number" step="0.5" value={s.mealFull} onChange={num('mealFull')} /></Field>
+            <Field label="Verpflegung Inland An-/Abreise, >8 h (€)"><input type="number" step="0.5" value={s.mealPartial} onChange={num('mealPartial')} /></Field>
           </div>
         </section>
 
