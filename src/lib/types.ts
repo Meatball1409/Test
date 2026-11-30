@@ -89,6 +89,9 @@ export interface Settings {
   companyName: string;
   logoDataUrl?: string;
   homeAddress: string;
+  /** Confluence: Basisadresse (z. B. https://firma.atlassian.net/wiki) und Lieblingsseiten */
+  confluenceUrl: string;
+  confluenceLinks: { id: string; title: string; url: string }[];
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -124,6 +127,8 @@ export const DEFAULT_SETTINGS: Settings = {
   mealPartial: 14,
   companyName: 'MULTIVAC',
   homeAddress: '',
+  confluenceUrl: import.meta.env.VITE_CONFLUENCE_URL || '',
+  confluenceLinks: [],
 };
 
 export interface Snippet {
