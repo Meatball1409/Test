@@ -545,3 +545,11 @@ section.card[id="urlaub"] { scroll-margin-top: 80px; }
 .kb-kinds button { padding: .35rem .7rem; font-size: .82rem; }
 .linkbtn { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: var(--accent-2); text-decoration: underline; text-align: left; }
 @media (prefers-color-scheme: dark) { .linkbtn { color: var(--accent); } }
+
+/* Dokumente: Suchart, Version, Formate */
+.kb-doc .kb-kinds { display: flex; flex-wrap: wrap; gap: .3rem; }
+.kb-doc .kb-kinds button { border: 1px solid var(--line); background: var(--field); color: var(--text); border-radius: 999px; padding: .3rem .7rem; font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; }
+.kb-doc .kb-kinds button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.kb-doc .kb-formats button { font-size: .75rem; padding: .25rem .6rem; }
+.kb-doc .kb-ver { flex: 0 0 5.5rem !important; }
+.kb-doc .kb-arch { font-size: .82rem; margin-top: -.3rem; }

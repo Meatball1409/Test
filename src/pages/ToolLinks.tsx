@@ -8,6 +8,7 @@ import { saveSettings, useSettings } from '../db';
 import { Icon } from '../icons';
 import { machineQuery, queryUrl, toUrl, validTemplate } from '../lib/confluence';
 import type { Settings } from '../lib/types';
+import { pdmLink, PDM_FORMATS, splitNumbers, type PdmFormat, type PdmKind } from '../lib/pdm';
 
 type Key = 'muknowsUrl' | 'pdmUrl';
 type QKey = 'muknowsQueryUrl' | 'pdmQueryUrl';
@@ -21,6 +22,8 @@ export interface ToolDef {
   where: string;
   /** Kontext-Link auch ohne Such-Link anbieten (Begriff kopieren und öffnen) */
   ctxFallback?: boolean;
+  /** eigener Link-Aufbau (kein frei eintragbarer Such-Link) */
+  link?: (base: string, q: string) => string | null;
   note?: string;
 }
 
@@ -34,7 +37,8 @@ export const PDM: ToolDef = {
   id: 'pdm', title: 'Dokumente', icon: 'folder', urlKey: 'pdmUrl', queryKey: 'pdmQueryUrl',
   tileSub: 'Schaltpläne & 3D', intro: 'Dokumenten-Download-Portal: Schaltpläne, Maschinenzeichnungen und 3D-Zeichnungen – als Verlinkung, Anmeldung wie gewohnt im Portal.',
   urlPlaceholder: 'https://mu-pdmweb/DocumentDownloadPortal', queryPlaceholder: 'https://mu-pdmweb/DocumentDownloadPortal?…={q}', ask: 'Suchen', askPlaceholder: 'Nummer eingeben',
-  ctx: 'Zeichnungen & Schaltpläne', where: 'im Portal', ctxQuery: (_n, s) => (s ?? '').split(/[,;\s]+/).find(Boolean) ?? '', ctxFallback: true,
+  ctx: 'Zeichnungen & Schaltpläne', where: 'im Portal', ctxQuery: (_n, s) => (s ?? '').split(/[,;\s]+/).find(Boolean) ?? '',
+  link: (base, q) => pdmLink(base, 'maschine', q),
   note: 'Nur im Firmennetz erreichbar (Multivac-Laptop, Firmen-WLAN oder VPN).',
 };
 export const TOOLS = [MUKNOWS, PDM];
@@ -89,36 +93,56 @@ export function MuKnowsSearchCard() {
   );
 }
 
-const DOC_KINDS = [
-  { id: 'artikel', label: 'Artikelnr.', hint: '3D-Zeichnung', ph: 'Artikelnummer, z. B. 1234567' },
-  { id: 'projekt', label: 'Projektnr.', hint: 'Zeichnungen & Schaltpläne', ph: 'Projektnummer' },
-  { id: 'maschine', label: 'Maschinennr.', hint: 'Zeichnungen & Schaltpläne', ph: 'Maschinennummer, z. B. 150374' },
-] as const;
+const DOC_KINDS: { id: PdmKind; label: string; hint: string; ph: string }[] = [
+  { id: 'artikel', label: 'Artikelnr.', hint: 'Einzeldownload (3D-Zeichnung). Mehrere Nummern mit Leerzeichen oder ; trennen → ZIP.', ph: 'Artikelnummer(n), z. B. 1234567' },
+  { id: 'projekt', label: 'Projektnr.', hint: 'Maschinenzeichnungen & Schaltpläne zum Projekt.', ph: 'Projektnummer' },
+  { id: 'maschine', label: 'Maschinennr.', hint: 'Maschinenzeichnungen & Schaltpläne zur Maschine.', ph: 'Maschinennummer, z. B. 150374' },
+  { id: 'kundenauftrag', label: 'Kundenauftrag', hint: 'Suche nach Kundenauftrag.', ph: 'Kundenauftragsnummer' },
+  { id: 'fertigungsauftrag', label: 'Fertigungsauftrag', hint: 'Suche nach Fertigungsauftrag.', ph: 'Fertigungsauftragsnummer' },
+];
 
-/** Startseite: Suche im Dokumenten-Download-Portal (Schaltpläne, Maschinen- und 3D-Zeichnungen) */
+/** Startseite: Suche im Dokumenten-Download-Portal – öffnet direkt die Ergebnis- bzw. Download-Seite */
 export function DocSearchCard() {
   const s = useSettings();
   const toast = useToast();
   const [q, setQ] = useState('');
-  const [kind, setKind] = useState<(typeof DOC_KINDS)[number]['id']>('maschine');
-  const d = PDM;
-  if (!s[d.urlKey]) return null;
+  const [version, setVersion] = useState('');
+  const [kind, setKind] = useState<PdmKind>('maschine');
+  const [formats, setFormats] = useState<PdmFormat[]>(['PDF']);
+  const [archived, setArchived] = useState(false);
+  const base = s.pdmUrl;
+  if (!base) return null;
   const k = DOC_KINDS.find((x) => x.id === kind)!;
+  const multi = kind === 'artikel' && splitNumbers(q).length > 1;
+  function go(e: React.FormEvent) {
+    e.preventDefault();
+    const u = pdmLink(base, kind, q, { version, formats, archived });
+    if (!u) { window.open(base, '_blank', 'noopener'); return; }
+    window.open(u, '_blank', 'noopener');
+    toast(multi ? `ZIP mit ${splitNumbers(q).length} Artikeln wird angefordert` : `Dokumente: ${k.label} ${q.trim()} geöffnet`);
+  }
   return (
     <section className="card kb kb-doc">
       <div className="kb-head">
         <span className="kb-ico"><Icon name="folder" size={20} /></span>
         <div><h2>Dokumente</h2><small>Schaltpläne & 3D-Zeichnungen</small></div>
-        <a className="btn small" href={s[d.urlKey]} {...ext}>Öffnen ↗</a>
+        <a className="btn small" href={base} {...ext}>Öffnen ↗</a>
       </div>
-      <div className="seg kb-kinds" role="group" aria-label="Suchen nach">
-        {DOC_KINDS.map((x) => <button key={x.id} type="button" className={kind === x.id ? 'on' : ''} aria-pressed={kind === x.id} title={x.hint} onClick={() => setKind(x.id)}>{x.label}</button>)}
+      <div className="kb-kinds" role="group" aria-label="Suchen nach">
+        {DOC_KINDS.map((x) => <button key={x.id} type="button" className={kind === x.id ? 'on' : ''} aria-pressed={kind === x.id} onClick={() => setKind(x.id)}>{x.label}</button>)}
       </div>
-      <form className="kb-search" onSubmit={(e) => { e.preventDefault(); void runSearch(d, s, q, toast); }}>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={k.ph} aria-label={`Dokumente suchen: ${k.label}`} inputMode={kind === 'projekt' ? 'text' : 'numeric'} enterKeyHint="search" />
-        <button className="btn primary">Suchen</button>
+      <form className="kb-search" onSubmit={go}>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={k.ph} aria-label={`Dokumente: ${k.label}`} enterKeyHint="search" />
+        {kind === 'artikel' && !multi && <input className="kb-ver" value={version} onChange={(e) => setVersion(e.target.value)} placeholder="Version" aria-label="Version (optional)" />}
+        <button className="btn primary">{multi ? 'ZIP laden' : 'Suchen'}</button>
       </form>
-      <p className="kb-hint">{k.hint}. {s[d.queryKey] ? '' : 'Die Nummer wird kopiert und das Portal geöffnet – dort einfügen. '}{d.note}</p>
+      {multi && (
+        <div className="kb-kinds kb-formats" role="group" aria-label="Formate">
+          {PDM_FORMATS.map((f) => { const on = formats.includes(f.id); return <button key={f.id} type="button" className={on ? 'on' : ''} aria-pressed={on} onClick={() => setFormats((x) => (on ? x.filter((y) => y !== f.id) : [...x, f.id]))}>{f.label}</button>; })}
+        </div>
+      )}
+      {kind !== 'artikel' && <label className="check kb-arch"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} /> auch archivierte</label>}
+      <p className="kb-hint">{k.hint} {PDM.note}</p>
     </section>
   );
 }
@@ -128,7 +152,7 @@ export function ToolLink({ d, name, serial, className = 'link' }: { d: ToolDef; 
   const s = useSettings();
   const q = d.ctxQuery(name, serial);
   const toast = useToast();
-  const u = s[d.queryKey] && q ? queryUrl(s[d.queryKey], q) : null;
+  const u = !q ? null : d.link ? d.link(s[d.urlKey], q) : s[d.queryKey] ? queryUrl(s[d.queryKey], q) : null;
   if (u) return <a className={className} href={u} {...ext}>{d.ctx}: {label(d, q)} ↗</a>;
   if (d.ctxFallback && q && s[d.urlKey]) return <button type="button" className={`${className} linkbtn`} onClick={() => runSearch(d, s, q, toast)}>{d.ctx}: {label(d, q)} ↗</button>;
   return null;
@@ -159,10 +183,10 @@ export function ToolSettingsCard({ d }: { d: ToolDef }) {
           <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder={d.urlPlaceholder} inputMode="url" />
           <small>Für die Suchleiste auf der Startseite.</small>
         </label>
-        <label className="field wide"><span>Such-Link (optional)</span>
+        {!d.link && <label className="field wide"><span>Such-Link (optional)</span>
           <input value={tpl} onChange={(e) => setTpl(e.target.value)} placeholder={d.queryPlaceholder} inputMode="url" />
           <small>Nur falls {d.title} künftig einen Suchbegriff per Link annimmt (derzeit nicht): {'{q}'} steht für den Suchbegriff. Bis dahin wird die Frage kopiert und {d.title} geöffnet.</small>
-        </label>
+        </label>}
       </div>
       <button className="btn primary" onClick={save}>Speichern</button>
     </section>
