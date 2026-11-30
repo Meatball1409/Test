@@ -524,3 +524,12 @@ section.card[id] { scroll-margin-top: 80px; }
   .kb-ai .kb-search input:focus { outline-color: #3B82C4; }
   .kb-ai .kb-search .btn { background: #1E2B50; border-color: #1E2B50; color: #fff; }
 }
+
+/* Urlaub-Kachel */
+.kpi .kpi-unit { font-size: .8rem; font-weight: 600; color: var(--muted); letter-spacing: 0; margin-left: .15rem; }
+.bar.vacbar { display: flex; }
+.bar.vacbar i { border-radius: 0; }
+.bar.vacbar i:first-child { border-radius: 99px 0 0 99px; }
+.bar.vacbar i.planned { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+section.card[id="urlaub"] { scroll-margin-top: 80px; }
+@media (max-width: 899px) { .kpis > :last-child:nth-child(odd) { grid-column: 1 / -1; } }

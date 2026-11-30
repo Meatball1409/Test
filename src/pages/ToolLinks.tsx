@@ -3,7 +3,6 @@
  * Kontext-Link an Einsatz/Bericht und Einstellungen – alles nur Links, kein Server, keine Zugangsdaten.
  */
 import { useState } from 'react';
-import { navigate } from '../App';
 import { copyText, useToast } from '../components';
 import { saveSettings, useSettings } from '../db';
 import { Icon } from '../icons';
@@ -31,14 +30,6 @@ export const TOOLS = [MUKNOWS];
 
 const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
 const label = (d: ToolDef, q: string) => (d.id === 'muknows' ? q.replace(/^Dokumente /, '') : q);
-
-/** Kachel im Schnellzugriff */
-export function ToolTile({ d, s }: { d: ToolDef; s: Settings }) {
-  const url = s[d.urlKey];
-  return url
-    ? <a className="tile" href={url} {...ext}><Icon name={d.icon} size={22} /><b>{d.title}</b><small>{d.tileSub} ↗</small></a>
-    : <button className="tile" onClick={() => navigate('einstellungen', d.id)}><Icon name={d.icon} size={22} /><b>{d.title}</b><small>Adresse einrichten</small></button>;
-}
 
 /** Startseite: MuKnows-Suchleiste (eigenes, dunkles Design). Ohne Frage-Link: Frage kopieren und MuKnows öffnen. */
 export function MuKnowsSearchCard() {

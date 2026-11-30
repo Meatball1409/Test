@@ -3,11 +3,12 @@ import { navigate } from '../App';
 import { Icon } from '../icons';
 import { FsmActivitiesCard } from './FsmParts';
 import { ConfluenceCard } from './ConfluenceParts';
-import { MuKnowsSearchCard, ToolTile, TOOLS } from './ToolLinks';
+import { MuKnowsSearchCard } from './ToolLinks';
 import { db, useSettings } from '../db';
 import { addDays, formatDateDE, isoWeek, todayISO, weekday, weekdayShort } from '../lib/dates';
 import { holidayName } from '../lib/holidays';
-import { balanceDate, fmtHours, overtimeBalance, summarizeRange, withCalendarVacation } from '../lib/time';
+import { balanceDate, fmtHours, overtimeBalance, summarizeRange, vacationSummary, withCalendarVacation } from '../lib/time';
+import { fmtDays } from './Time';
 import { EVENT_TYPES, TIME_KINDS } from '../lib/types';
 
 const greeting = () => { const h = new Date().getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'; };
@@ -28,6 +29,8 @@ export default function Home() {
   const balance = overtimeBalance(balanceDate(today, times), times, s);
   const todays = times.filter((t) => t.date === today);
   const holiday = holidayName(today, s.state);
+  const vac = vacationSummary(Number(today.slice(0, 4)), rawTimes, vacEvents, s, today);
+  const pct = (n: number) => `${vac.entitlement > 0 ? Math.min(100, Math.max(0, (n / vac.entitlement) * 100)) : 0}%`;
 
   return (
     <>
@@ -48,6 +51,12 @@ export default function Home() {
         <div className="kpi"><span className="kpi-ico"><Icon name="clock" /></span><span>Diese Woche</span><b>{fmtHours(week.worked, s)}</b>
           <div className="bar"><i style={{ width: `${Math.min(100, week.target ? (week.worked / week.target) * 100 : 0)}%` }} /></div><small>von {fmtHours(week.target, s)} Soll</small></div>
         <button className="kpi link" onClick={() => navigate('zeit', 'stand')}><span className="kpi-ico"><Icon name="trend" /></span><span>Gleitzeitkonto</span><b className={balance < 0 ? 'neg' : 'pos'}>{fmtHours(balance, s, true)}</b><small>Stand · antippen zum Anpassen</small></button>
+        <button className="kpi link" onClick={() => navigate('kalender', 'urlaub')} aria-label={`Urlaub: ${fmtDays(vac.remaining)} von ${fmtDays(vac.entitlement)} Tagen frei`}>
+          <span className="kpi-ico"><Icon name="sun" /></span><span>Urlaub {today.slice(0, 4)}</span>
+          <b className={vac.remaining < 0 ? 'neg' : ''}>{fmtDays(vac.remaining)}<small className="kpi-unit"> von {fmtDays(vac.entitlement)} frei</small></b>
+          <div className="bar vacbar" title={`${fmtDays(vac.taken)} genommen · ${fmtDays(vac.planned)} verplant`}><i style={{ width: pct(vac.taken) }} /><i className="planned" style={{ width: pct(vac.planned) }} /></div>
+          <small>{fmtDays(vac.planned)} verplant · {fmtDays(vac.taken)} genommen{vac.carryOver ? ` · inkl. ${fmtDays(vac.carryOver)} Übertrag` : ''}</small>
+        </button>
         <div className="kpi"><span className="kpi-ico"><Icon name="calendar" /></span><span>Termine</span><b>{events.length}</b><small>in den nächsten 14 Tagen</small></div>
         <div className="kpi"><span className="kpi-ico"><Icon name="plane" /></span><span>Reisen</span><b>{trips.length}</b><small>anstehend</small></div>
       </div>
@@ -82,7 +91,6 @@ export default function Home() {
             {s.confluenceUrl
               ? <a className="tile" href={s.confluenceUrl} target="_blank" rel="noopener noreferrer"><Icon name="book" size={22} /><b>Confluence</b><small>Wissen öffnen ↗</small></a>
               : <button className="tile" onClick={() => navigate('einstellungen', 'confluence')}><Icon name="book" size={22} /><b>Confluence</b><small>Adresse einrichten</small></button>}
-            {TOOLS.map((d) => <ToolTile key={d.id} d={d} s={s} />)}
             {s.oneDriveUrl && <a className="tile" href={s.oneDriveUrl} target="_blank" rel="noopener noreferrer"><Icon name="cloud" size={22} /><b>OneDrive</b><small>Dateien öffnen ↗</small></a>}
           </div>
           {trips.length > 0 && <><h3>Anstehende Reisen</h3><ul className="list">

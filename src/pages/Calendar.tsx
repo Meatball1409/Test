@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { navigate, routeParam } from '../App';
 import { download, Field, Modal, PageHeader, pickFile, useToast } from '../components';
 import { db, saveSettings, useSettings } from '../db';
@@ -21,6 +21,8 @@ export default function CalendarPage() {
   const [month, setMonth] = useState(startOfMonth(selected));
   const [edit, setEdit] = useState<CalendarEvent | null>(null);
   const [filter, setFilter] = useState<EventType | ''>('');
+  // Direktsprung von der Startseite: #/kalender/urlaub
+  useEffect(() => { if (p === 'urlaub') setTimeout(() => document.getElementById('urlaub')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); }, [p]);
 
   const year = Number(month.slice(0, 4));
   const vacEvents = useLiveQuery(() => db.events.where('type').equals('urlaub').toArray(), []) ?? [];
@@ -66,7 +68,7 @@ export default function CalendarPage() {
         <button className="btn primary" onClick={() => setEdit(newEvent(selected))}>+ Termin</button>
       </>} />
 
-      <section className="card vac">
+      <section className="card vac" id="urlaub">
         <div className="vac-main">
           <span className="eyebrow-dark">Urlaub {year}</span>
           <b className={vac.remaining < 0 ? 'neg' : ''}>{fmtDays(vac.remaining)}</b>
