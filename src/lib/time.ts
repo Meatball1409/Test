@@ -143,7 +143,7 @@ export interface DaySummary {
 
 const ABSENCE = new Set(['urlaub', 'krank']);
 
-export function summarizeDay(date: string, entries: TimeEntry[], s: Settings, prevDayEntries: TimeEntry[] = []): DaySummary {
+export function summarizeDay(date: string, entries: TimeEntry[], s: Settings, _prevDayEntries: TimeEntry[] = []): DaySummary {
   const target = dailyTarget(date, s);
   const holiday = holidayName(date, s.state);
   const absenceEntry = entries.find((e) => ABSENCE.has(e.kind));
@@ -167,12 +167,6 @@ export function summarizeDay(date: string, entries: TimeEntry[], s: Settings, pr
     if (WORK.has(e.kind) && (e.breakMin ?? 0) < legalBreak(grossMinutes(e.start, e.end)))
       warnings.push(`Pause unter gesetzlichem Minimum (${legalBreak(grossMinutes(e.start, e.end))} min)`);
   }
-  const lastEnd = latestEnd(prevDayEntries);
-  const firstStart = earliestStart(entries);
-  if (lastEnd !== undefined && firstStart !== undefined) {
-    const rest = 24 * 60 - lastEnd + firstStart;
-    if (s.arbzgWarnings && rest < 11 * 60) warnings.push(`Ruhezeit nur ${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')} h (§5 ArbZG: 11 h)`);
-  }
   if (s.arbzgWarnings && entries.length > 0 && (weekday(date) === 0 || holiday)) warnings.push(holiday ? `Arbeit am Feiertag (${holiday})` : 'Sonntagsarbeit');
 
   return {
@@ -180,21 +174,6 @@ export function summarizeDay(date: string, entries: TimeEntry[], s: Settings, pr
     sat: Math.max(0, sat - nightPaid), sun, hol, night: w.night, paidSeparately, nightPaid,
     absence: absenceEntry?.kind, holiday, half: target ? halfDayName(date) : undefined, warnings: [...new Set(warnings)],
   };
-}
-
-function workTimes(entries: TimeEntry[]) {
-  return entries.filter((e) => (WORK.has(e.kind) || e.kind === 'reise') && e.start && e.end);
-}
-function latestEnd(entries: TimeEntry[]): number | undefined {
-  const ends = workTimes(entries).map((e) => {
-    const s = timeToMinutes(e.start!), en = timeToMinutes(e.end!);
-    return en < s ? undefined : en; // über Mitternacht → Ruhezeit nicht sinnvoll prüfbar
-  }).filter((x): x is number => x !== undefined);
-  return ends.length ? Math.max(...ends) : undefined;
-}
-function earliestStart(entries: TimeEntry[]): number | undefined {
-  const st = workTimes(entries).map((e) => timeToMinutes(e.start!));
-  return st.length ? Math.min(...st) : undefined;
 }
 
 export interface RangeSummary { days: DaySummary[]; target: number; actual: number; worked: number; diff: number; sat: number; sun: number; hol: number; night: number; nightPaid: number; paidSeparately: number }
