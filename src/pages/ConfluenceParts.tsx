@@ -51,7 +51,7 @@ export function ConfluenceSettingsCard() {
       <div className="form">
         <label className="field wide"><span>Confluence-Adresse</span>
           <div className="row">
-            <input className="grow" value={base} onChange={(e) => setBase(e.target.value)} placeholder="https://firma.atlassian.net/wiki" inputMode="url" />
+            <input className="grow" value={base} onChange={(e) => setBase(e.target.value)} placeholder="https://multivac.atlassian.net/wiki" inputMode="url" />
             <button className="btn" onClick={() => {
               if (!base.trim()) { void saveSettings({ confluenceUrl: '' }); toast('Confluence-Adresse entfernt'); return; }
               const n = normalizeBase(base);
