@@ -3,7 +3,7 @@ import { navigate } from '../App';
 import { Icon } from '../icons';
 import { FsmActivitiesCard } from './FsmParts';
 import { ConfluenceCard } from './ConfluenceParts';
-import { ToolCard, ToolTile, TOOLS } from './ToolLinks';
+import { MuKnowsSearchCard, ToolTile, TOOLS } from './ToolLinks';
 import { db, useSettings } from '../db';
 import { addDays, formatDateDE, isoWeek, todayISO, weekday, weekdayShort } from '../lib/dates';
 import { holidayName } from '../lib/holidays';
@@ -53,8 +53,10 @@ export default function Home() {
       </div>
 
       <FsmActivitiesCard />
-      <ConfluenceCard />
-      {TOOLS.map((d) => <ToolCard key={d.id} d={d} />)}
+      <div className="grid2 kb-pair">
+        <ConfluenceCard />
+        <MuKnowsSearchCard />
+      </div>
 
       <div className="grid2">
         <section className="card">
