@@ -1,7 +1,7 @@
 import Dexie, { type Table } from 'dexie';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { todayISO } from './lib/dates';
-import { DEFAULT_SNIPPETS } from './lib/snippets';
+import { BEST_PRACTICE_IDS, DEFAULT_SNIPPETS } from './lib/snippets';
 import { DEFAULT_SETTINGS, type CalendarEvent, type ServiceReport, type Settings, type Snippet, type TimeEntry, type Trip } from './lib/types';
 
 class TechDeskDB extends Dexie {
@@ -131,6 +131,12 @@ export async function migrateDefaults() {
     const cur = await db.settings.get('main');
     if (cur && !cur.muknowsUrl) await db.settings.put({ ...cur, muknowsUrl: DEFAULT_SETTINGS.muknowsUrl });
     await setMeta('migrated-muknows', true);
+  }
+  // Einmalig: neue Best-Practice-Textbausteine ergänzen (vorhandene und eigene bleiben unverändert)
+  if (!(await getMeta<boolean>('snippets-bp-1'))) {
+    const have = new Set(await db.snippets.toCollection().primaryKeys());
+    await db.snippets.bulkAdd(DEFAULT_SNIPPETS.filter((x) => BEST_PRACTICE_IDS.includes(x.id) && !have.has(x.id)));
+    await setMeta('snippets-bp-1', true);
   }
   if (await getMeta<boolean>('migrated-by')) return;
   const cur = await db.settings.get('main');
