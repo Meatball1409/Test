@@ -45,9 +45,10 @@ export class ConcurLoginError extends Error {
 export const pagesOf = (e: Expense): string[] => e.receiptPages?.length ? e.receiptPages : e.receipt ? [e.receipt] : [];
 /** Kurzer Fingerabdruck – die Bilder selbst werden nicht verglichen, nur ob/welche */
 const fp = (pages: string[]) => pages.map((s) => `${s.length}:${s.slice(-24)}`).join('|');
-export const hashExpense = (e: Expense) => JSON.stringify([e.date, e.category, Number(e.amount) || 0, e.note ?? '', fp(pagesOf(e))]);
+export const hashExpense = (e: Expense) => JSON.stringify([e.date, e.category, Number(e.amount) || 0, e.currency ?? 'EUR', e.note ?? '', fp(pagesOf(e)), e.receiptFile ? fp([e.receiptFile.dataUrl]) : '']);
 /** Beleg als PDF (Base64) für Concur */
 export function receiptPdfBase64(e: Expense): string | undefined {
+  if (e.receiptFile?.type === 'application/pdf') return e.receiptFile.dataUrl.slice(e.receiptFile.dataUrl.indexOf(',') + 1); // Original-PDF
   const pages = pagesOf(e);
   return pages.length ? bytesToBase64(receiptPdf(pages, `Beleg ${e.date} ${e.category}`)) : undefined;
 }
@@ -68,7 +69,7 @@ export function planTripPush(t: Trip): ConcurOp[] {
     if (!(Number(e.amount) > 0)) continue;
     const h = hashExpense(e);
     if (e.concur?.hash === h) continue;
-    ops.push({ kind: 'expense', expenseId: e.id, hash: h, write: { id: e.concur?.id, date: e.date, type: e.category, amount: Number(e.amount), currency: 'EUR', comment: [e.note, t.customer && `Kunde: ${t.customer}`].filter(Boolean).join(' · '), ...(pagesOf(e).length ? { receipt: receiptPdfBase64(e), receiptType: 'application/pdf' as const } : {}) } });
+    ops.push({ kind: 'expense', expenseId: e.id, hash: h, write: { id: e.concur?.id, date: e.date, type: e.category, amount: Number(e.amount), currency: e.currency || 'EUR', comment: [e.note, t.customer && `Kunde: ${t.customer}`].filter(Boolean).join(' · '), ...(pagesOf(e).length || e.receiptFile?.type === 'application/pdf' ? { receipt: receiptPdfBase64(e), receiptType: 'application/pdf' as const } : {}) } });
   }
   if (t.transport === 'auto' && t.km > 0) {
     const h = hashMileage(t);

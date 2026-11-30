@@ -351,7 +351,7 @@ a.tag:hover { text-decoration: underline; }
 .expense { grid-template-columns: 9.5rem 9rem 6.5rem 1fr 2.6rem auto; align-items: center; }
 @media (max-width: 700px) {
   .expense { grid-template-columns: 1fr 1fr 2.6rem; grid-template-areas: "d c r" "a n x"; padding-bottom: .5rem; border-bottom: 1px solid var(--line); }
-  .expense > :nth-child(1) { grid-area: d; } .expense > :nth-child(2) { grid-area: c; } .expense > input:nth-child(3) { grid-area: a; }
+  .expense > :nth-child(1) { grid-area: d; } .expense > :nth-child(2) { grid-area: c; } .expense > :nth-child(3) { grid-area: a; }
   .expense > input:nth-child(4) { grid-area: n; } .expense > :nth-child(5) { grid-area: r; } .expense > :nth-child(6) { grid-area: x; justify-self: center; }
 }
 .receipt { width: 2.6rem; height: 2.6rem; border-radius: 8px; border: 1px dashed var(--line); background: var(--field); display: grid; place-items: center; padding: 0; overflow: hidden; cursor: pointer; font-size: 1.1rem; }
@@ -437,3 +437,29 @@ section.card[id] { scroll-margin-top: 80px; }
 .kb-ai .kb-search input:focus { outline: 2px solid #8EC1EA; border-color: transparent; }
 .kb-ai .kb-search .btn { background: #fff; color: #1E2B50; border-color: #fff; border-radius: 999px; font-weight: 700; }
 .kb-hint { margin: 0; font-size: .78rem; color: #C9D3E8; position: relative; z-index: 1; }
+
+/* Beleg hochladen + Auslesen */
+.expense { grid-template-columns: 9.5rem 9rem 10.5rem 1fr 2.6rem auto; }
+.expense-wrap { margin-bottom: .45rem; }
+.expense-wrap .expense { margin-bottom: 0; }
+.expense-wrap.auto { border-left: 3px solid var(--accent); padding-left: .5rem; margin-left: -.6rem; }
+.amt { display: flex; gap: .3rem; min-width: 0; }
+.amt input { flex: 1 1 auto; min-width: 0; }
+.amt select { flex: 0 0 4.8rem; padding-left: .4rem; padding-right: .2rem; }
+.guess { background: color-mix(in srgb, var(--accent) 12%, var(--field)) !important; border-color: var(--accent) !important; }
+.auto-hint { margin: .3rem 0 .2rem; font-size: .8rem; color: var(--accent-2); }
+.auto-hint.busy { color: var(--muted); }
+.auto-hint.busy::before { content: ''; display: inline-block; width: .7rem; height: .7rem; margin-right: .4rem; border: 2px solid var(--accent); border-right-color: transparent; border-radius: 50%; vertical-align: -1px; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.auto-hint .link { background: none; border: 0; padding: 0 0 0 .3rem; color: var(--accent-2); font-weight: 700; text-decoration: underline; cursor: pointer; font-size: .8rem; }
+.receipt .filetag { font-size: 1.05rem; }
+.filename { margin: 0 0 .9rem; }
+
+/* Belegzeile: klare Raster für PC und Handy (Reihenfolge: Datum, Kategorie, Betrag, Notiz, Beleg, Entfernen) */
+.expense { display: grid; grid-template-columns: 9.5rem minmax(7rem, 1fr) 11rem 2.6rem 2rem; grid-template-areas: "d c a r x" "n n n n n"; gap: .4rem; align-items: center; }
+.expense > :nth-child(1) { grid-area: d; } .expense > :nth-child(2) { grid-area: c; } .expense > :nth-child(3) { grid-area: a; }
+.expense > :nth-child(4) { grid-area: n; } .expense > :nth-child(5) { grid-area: r; } .expense > :nth-child(6) { grid-area: x; justify-self: center; }
+@media (max-width: 700px) {
+  .expense { grid-template-columns: 1fr 1fr 2.6rem; grid-template-areas: "d c r" "a a x" "n n n"; }
+  .expense > input:nth-child(4) { grid-column: 1 / -1; }
+}

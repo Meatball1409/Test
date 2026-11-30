@@ -80,4 +80,10 @@ describe('SAP Concur ⇄ TechDesk', () => {
     expect(reps.some((r) => r.status === 'Bezahlt')).toBe(true);
     expect((await c.itineraries('2026-11-01', '2027-01-31')).map((i) => i.id)).toEqual(['IT-DEMO-1', 'IT-DEMO-2']);
   });
+  it('hochgeladene PDF geht unverändert an Concur, Fremdwährung bleibt erhalten', () => {
+    const pdf = 'data:application/pdf;base64,JVBERi0xLjQK';
+    const ops = planTripPush(trip({ concur: { reportId: 'R', status: 'Entwurf' }, transport: 'flug', expenses: [{ id: 'u', date: '2026-12-09', category: 'Bewirtung', amount: 143.66, currency: 'USD', receiptFile: { name: 'grill.pdf', type: 'application/pdf', dataUrl: pdf } }] }));
+    expect(ops).toHaveLength(1);
+    expect(ops[0].write).toMatchObject({ amount: 143.66, currency: 'USD', receipt: 'JVBERi0xLjQK', receiptType: 'application/pdf' });
+  });
 });
