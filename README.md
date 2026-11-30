@@ -63,6 +63,7 @@ Anmeldung und Konten bleiben vollständig bei der IT: In der SAP-FSM-App läuft 
 die FSM-Anmeldung des Technikers – siehe [docs/FSM_INTEGRATION.md](docs/FSM_INTEGRATION.md).
 SAP Concur (Reisekosten) wird über die Integrationsplattform der IT angebunden – siehe [docs/CONCUR_INTEGRATION.md](docs/CONCUR_INTEGRATION.md).
 Confluence ist als Verlinkung eingebunden (Suche, Lieblingsseiten, Maschinensuche an Einsatz und Bericht) – Anmeldung über den Firmen-Login in Confluence, Voreingestellt: https://multivac.atlassian.net/wiki (änderbar per `VITE_CONFLUENCE_URL`).
+Dokumenten-Download-Portal (https://mu-pdmweb/DocumentDownloadPortal, nur Firmennetz): Suchleiste „Dokumente“ für Artikel-, Projekt- und Maschinennummer sowie Link an Einsatz/Bericht – Begriff wird kopiert und das Portal geöffnet (Such-Link mit `{q}` optional, `VITE_PDM_URL`).
 Microsoft OneDrive: Button im Schnellzugriff (Firmenkonto), Voreinstellung per `VITE_ONEDRIVE_URL`.
 MuKnows (hausinterne KI zur Dokumentensuche, https://muknows.services.multivac.com): Suchleiste auf der Startseite und Kachel im Schnellzugriff, optional Frage-Link mit `{q}` – Voreinstellung per `VITE_MUKNOWS_URL` / `VITE_MUKNOWS_QUERY_URL`.
 
