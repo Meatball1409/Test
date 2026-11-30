@@ -1,5 +1,5 @@
 /**
- * Verlinkte Firmen-Werkzeuge (MuKnows, Machine Config Suche): Kachel, optionales Suchfeld,
+ * Verlinkte Firmen-Werkzeuge (derzeit MuKnows): Kachel, optionales Suchfeld,
  * Kontext-Link an Einsatz/Bericht und Einstellungen – alles nur Links, kein Server, keine Zugangsdaten.
  */
 import { useState } from 'react';
@@ -10,16 +10,14 @@ import { Icon } from '../icons';
 import { machineQuery, queryUrl, toUrl, validTemplate } from '../lib/confluence';
 import type { Settings } from '../lib/types';
 
-type Key = 'muknowsUrl' | 'machineConfigUrl';
-type QKey = 'muknowsQueryUrl' | 'machineConfigQueryUrl';
+type Key = 'muknowsUrl';
+type QKey = 'muknowsQueryUrl';
 export interface ToolDef {
-  id: string; title: string; icon: 'spark' | 'search'; urlKey: Key; queryKey: QKey;
+  id: string; title: string; icon: 'spark'; urlKey: Key; queryKey: QKey;
   tileSub: string; intro: string; urlPlaceholder: string; queryPlaceholder: string;
   ask: string; askPlaceholder: string; ctx: string;
   /** Suchbegriff für Einsatz/Bericht */
   ctxQuery: (name?: string, serial?: string) => string;
-  /** http erlaubt für Rechner im Firmennetz (nur intern erreichbar) */
-  internalHttp: boolean;
   note?: string;
 }
 
@@ -27,16 +25,9 @@ export const MUKNOWS: ToolDef = {
   id: 'muknows', title: 'MuKnows', icon: 'spark', urlKey: 'muknowsUrl', queryKey: 'muknowsQueryUrl',
   tileSub: 'Dokumente finden', intro: 'Eure hausinterne KI zur Dokumentensuche – als Verlinkung. Anmeldung wie gewohnt im MuKnows selbst, TechDesk speichert keine Zugangsdaten.',
   urlPlaceholder: 'https://muknows.multivac…', queryPlaceholder: 'https://…/chat?q={q}', ask: 'Fragen', askPlaceholder: 'Frage, z. B. Wartungsplan R 245',
-  ctx: 'In MuKnows fragen', ctxQuery: (n, s) => { const q = machineQuery(n, s); return q ? `Dokumente ${q}` : ''; }, internalHttp: false,
+  ctx: 'In MuKnows fragen', ctxQuery: (n, s) => { const q = machineQuery(n, s); return q ? `Dokumente ${q}` : ''; },
 };
-export const MACHINE_CONFIG: ToolDef = {
-  id: 'machineconfig', title: 'Machine Config Suche', icon: 'search', urlKey: 'machineConfigUrl', queryKey: 'machineConfigQueryUrl',
-  tileSub: 'nur im Firmennetz', intro: 'Internes Werkzeug zur Suche nach Maschinenkonfigurationen – als Verlinkung.',
-  urlPlaceholder: 'http://muwo-st3:5000/search', queryPlaceholder: 'http://muwo-st3:5000/search?q={q}', ask: 'Suchen', askPlaceholder: 'Maschinennummer, z. B. 150374',
-  ctx: 'In Machine Config suchen', ctxQuery: (n, s) => (s ?? '').split(/[,;\s]+/).find(Boolean) || machineQuery(n), internalHttp: true,
-  note: 'Nur im Multivac-Netz erreichbar (Firmenlaptop bzw. Firmen-WLAN/VPN) – nicht von privaten Geräten.',
-};
-export const TOOLS = [MUKNOWS, MACHINE_CONFIG];
+export const TOOLS = [MUKNOWS];
 
 const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
 const label = (d: ToolDef, q: string) => (d.id === 'muknows' ? q.replace(/^Dokumente /, '') : q);
@@ -57,7 +48,7 @@ export function ToolCard({ d }: { d: ToolDef }) {
   return (
     <section className="card">
       <div className="card-head"><h2>{d.title}</h2>{s[d.urlKey] && <a className="btn small" href={s[d.urlKey]} {...ext}>Öffnen ↗</a>}</div>
-      <form className="row" onSubmit={(e) => { e.preventDefault(); const u = queryUrl(s[d.queryKey], q, d.internalHttp); if (u) window.open(u, '_blank', 'noopener'); }}>
+      <form className="row" onSubmit={(e) => { e.preventDefault(); const u = queryUrl(s[d.queryKey], q); if (u) window.open(u, '_blank', 'noopener'); }}>
         <input className="grow" value={q} onChange={(e) => setQ(e.target.value)} placeholder={d.askPlaceholder} aria-label={`${d.title}: ${d.ask}`} />
         <button className="btn">{d.ask}</button>
       </form>
@@ -70,7 +61,7 @@ export function ToolCard({ d }: { d: ToolDef }) {
 export function ToolLink({ d, name, serial, className = 'link' }: { d: ToolDef; name?: string; serial?: string; className?: string }) {
   const s = useSettings();
   const q = d.ctxQuery(name, serial);
-  const u = s[d.queryKey] && q ? queryUrl(s[d.queryKey], q, d.internalHttp) : null;
+  const u = s[d.queryKey] && q ? queryUrl(s[d.queryKey], q) : null;
   return u ? <a className={className} href={u} {...ext}>{d.ctx}: {label(d, q)} ↗</a> : null;
 }
 /** alle Kontext-Links nebeneinander */
@@ -83,9 +74,9 @@ export function ToolSettingsCard({ d }: { d: ToolDef }) {
   const [url, setUrl] = useState(s[d.urlKey]);
   const [tpl, setTpl] = useState(s[d.queryKey]);
   function save() {
-    const u = url.trim() ? toUrl(url, d.internalHttp) : '';
-    if (u === null) { toast(d.internalHttp ? 'Bitte eine https-Adresse oder eine interne http-Adresse eingeben' : 'Bitte eine https-Adresse eingeben'); return; }
-    if (tpl.trim() && !validTemplate(tpl.trim(), d.internalHttp)) { toast('Such-Link braucht eine gültige Adresse und den Platzhalter {q}'); return; }
+    const u = url.trim() ? toUrl(url) : '';
+    if (u === null) { toast('Bitte eine https-Adresse eingeben'); return; }
+    if (tpl.trim() && !validTemplate(tpl.trim())) { toast('Such-Link braucht eine gültige Adresse und den Platzhalter {q}'); return; }
     setUrl(u);
     void saveSettings({ [d.urlKey]: u, [d.queryKey]: tpl.trim() } as Partial<Settings>);
     toast(`${d.title} gespeichert`);

@@ -6,26 +6,15 @@
 
 export interface ConfluenceLink { id: string; title: string; url: string }
 
-/** Rechner im Firmennetz: Name ohne Punkt (z. B. muwo-st3), private IPv4 oder interne Endung */
-export function isInternalHost(host: string): boolean {
-  if (!host.includes('.')) return true;
-  if (/\.(local|lan|intern|internal|corp)$/i.test(host)) return true;
-  const m = host.match(/^(\d+)\.(\d+)\.\d+\.\d+$/);
-  if (!m) return false;
-  const [a, b] = [Number(m[1]), Number(m[2])];
-  return a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
-}
-
-/** Nur sichere Adressen zulassen: https – http nur für Rechner im Firmennetz, wenn ausdrücklich erlaubt */
-export function safeUrl(raw: string, allowInternalHttp = false): string | null {
+/** Nur sichere Adressen zulassen (https) */
+export function safeUrl(raw: string): string | null {
   try {
     const u = new URL(raw.trim());
-    if (u.protocol === 'https:') return u.toString();
-    return allowInternalHttp && u.protocol === 'http:' && isInternalHost(u.hostname) ? u.toString() : null;
+    return u.protocol === 'https:' ? u.toString() : null;
   } catch { return null; }
 }
 /** Adresse ergänzen (ohne Schema → https) und prüfen */
-export const toUrl = (raw: string, allowInternalHttp = false) => safeUrl(/^https?:\/\//i.test(raw.trim()) ? raw : `https://${raw.trim()}`, allowInternalHttp);
+export const toUrl = (raw: string) => safeUrl(/^https?:\/\//i.test(raw.trim()) ? raw : `https://${raw.trim()}`);
 
 /** Basisadresse vereinheitlichen: https, ohne Schrägstrich am Ende; Cloud immer mit /wiki */
 export function normalizeBase(raw: string): string | null {
@@ -53,8 +42,8 @@ export function machineQuery(name?: string, serial?: string): string {
 }
 
 /** Frage-Link aus Vorlage, z. B. https://muknows.firma.de/chat?q={q} → nur https, {q} Pflicht */
-export function queryUrl(template: string, q: string, allowInternalHttp = false): string | null {
+export function queryUrl(template: string, q: string): string | null {
   if (!template.includes('{q}') || !q.trim()) return null;
-  return safeUrl(template.replace('{q}', encodeURIComponent(q.trim())), allowInternalHttp);
+  return safeUrl(template.replace('{q}', encodeURIComponent(q.trim())));
 }
-export const validTemplate = (t: string, allowInternalHttp = false) => t.includes('{q}') && !!safeUrl(t.replace('{q}', 'test'), allowInternalHttp);
+export const validTemplate = (t: string) => t.includes('{q}') && !!safeUrl(t.replace('{q}', 'test'));
