@@ -65,6 +65,7 @@ SAP Concur (Reisekosten) wird über die Integrationsplattform der IT angebunden 
 Confluence ist als Verlinkung eingebunden (Suche, Lieblingsseiten, Maschinensuche an Einsatz und Bericht) – Anmeldung über den Firmen-Login in Confluence, Voreingestellt: https://multivac.atlassian.net/wiki (änderbar per `VITE_CONFLUENCE_URL`).
 Microsoft OneDrive: Button im Schnellzugriff (Firmenkonto), Voreinstellung per `VITE_ONEDRIVE_URL`.
 MuKnows (hausinterne KI zur Dokumentensuche): Kachel im Schnellzugriff, optional Frage-Link mit `{q}` – Voreinstellung per `VITE_MUKNOWS_URL` / `VITE_MUKNOWS_QUERY_URL`.
+Machine Config Suche (internes Werkzeug, nur im Firmennetz/VPN): Kachel auf http://muwo-st3:5000/search, optional Such-Link mit `{q}` (Maschinennummer). `http` ist nur für Rechner im Firmennetz erlaubt.
 
 ## Wichtige Hinweise
 

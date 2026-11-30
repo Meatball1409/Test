@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { machineQuery, normalizeBase, queryUrl, safeUrl, searchUrl, validTemplate } from './confluence';
+import { isInternalHost, machineQuery, normalizeBase, queryUrl, safeUrl, searchUrl, toUrl, validTemplate } from './confluence';
 
 describe('Confluence-Verlinkung', () => {
   it('Adresse vereinheitlichen (Cloud mit /wiki, nur https)', () => {
@@ -23,5 +23,17 @@ describe('Confluence-Verlinkung', () => {
     expect(queryUrl('https://muknows.example/chat', 'x')).toBeNull();
     expect(validTemplate('http://muknows.example/?q={q}')).toBe(false);
     expect(validTemplate('https://muknows.example/?q={q}')).toBe(true);
+  });
+  it('http nur für Rechner im Firmennetz und nur wenn erlaubt', () => {
+    expect(isInternalHost('muwo-st3')).toBe(true);
+    expect(isInternalHost('192.168.1.20')).toBe(true);
+    expect(isInternalHost('example.com')).toBe(false);
+    expect(safeUrl('http://muwo-st3:5000/search')).toBeNull();
+    expect(safeUrl('http://muwo-st3:5000/search', true)).toBe('http://muwo-st3:5000/search');
+    expect(safeUrl('http://example.com/search', true)).toBeNull();
+    expect(toUrl('muwo-st3:5000/search', true)).toBe('https://muwo-st3:5000/search');
+    expect(queryUrl('http://muwo-st3:5000/search?q={q}', '150374', true)).toBe('http://muwo-st3:5000/search?q=150374');
+    expect(validTemplate('http://muwo-st3:5000/search?q={q}', true)).toBe(true);
+    expect(validTemplate('http://muwo-st3:5000/search?q={q}')).toBe(false);
   });
 });
