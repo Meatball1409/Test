@@ -121,7 +121,7 @@ export function CropView({ shot, onQuad }: { shot: Shot; onQuad: (q: Quad) => vo
   }
   const pts = q.map((p) => `${p.x * 1000},${p.y * 1000 / ratio}`).join(' ');
   return (
-    <div className="crop" ref={box} style={{ aspectRatio: String(ratio) }} onPointerMove={move} onPointerUp={() => setDrag(null)} onPointerCancel={() => setDrag(null)}>
+    <div className="crop" ref={box} style={{ aspectRatio: String(ratio), width: `min(100%, calc(62vh * ${ratio}))` }} onPointerMove={move} onPointerUp={() => setDrag(null)} onPointerCancel={() => setDrag(null)}>
       <img src={shot.preview} alt="Aufnahme" draggable={false} />
       <svg viewBox={`0 0 1000 ${1000 / ratio}`} preserveAspectRatio="none">
         <polygon points={pts} />

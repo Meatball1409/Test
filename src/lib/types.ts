@@ -110,6 +110,8 @@ export interface Settings {
   mmValidUntil: string; // JJJJ-MM
   mmFront: string; // Foto Vorderseite (JPEG-Data-URL)
   mmBack: string;
+  /** Karte hochkant anzeigen (Miles-&-More-Karten sind hochkant gestaltet) */
+  mmPortrait: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -159,6 +161,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mmValidUntil: '',
   mmFront: '',
   mmBack: '',
+  mmPortrait: true,
 };
 
 export interface Snippet {
