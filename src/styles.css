@@ -553,3 +553,19 @@ section.card[id="urlaub"] { scroll-margin-top: 80px; }
 .kb-doc .kb-formats button { font-size: .75rem; padding: .25rem .6rem; }
 .kb-doc .kb-ver { flex: 0 0 5.5rem !important; }
 .kb-doc .kb-arch { font-size: .82rem; margin-top: -.3rem; }
+
+/* Vollbild-Vorschau Servicebericht */
+.fullview { position: fixed; inset: 0; z-index: 60; background: #2b2f38; display: flex; flex-direction: column; }
+.fullview header { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; padding: .6rem .9rem; padding-top: calc(.6rem + env(safe-area-inset-top)); background: var(--card); border-bottom: 1px solid var(--line); }
+.fullview .fv-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40vw; }
+.fullview .fv-page { color: var(--muted); font-size: .88rem; white-space: nowrap; }
+.fullview .seg { align-self: center; }
+.fullview .seg button { min-width: 2.4rem; }
+.fv-body { flex: 1; overflow: auto; padding: 16px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); -webkit-overflow-scrolling: touch; }
+.tabs .fv-open { margin-left: auto; }
+@media (max-width: 600px) { .fullview .fv-title { display: none; } }
+.fullview .fv-actions { display: flex; gap: .5rem; }
+.fullview footer.fv-actions { justify-content: flex-end; padding: .6rem .9rem; padding-bottom: calc(.6rem + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
+@media (max-width: 600px) { .fullview header { flex-wrap: nowrap; gap: .4rem; } .fullview .seg button { min-width: 2.2rem; padding: .4rem .55rem; } }
+.fullview footer.fv-bottom { display: none; }
+@media (max-width: 600px) { .fullview .fv-top { display: none; } .fullview footer.fv-bottom { display: flex; } .fullview .seg button.on { min-width: 4.2rem; } }

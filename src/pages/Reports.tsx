@@ -10,7 +10,7 @@ import { downloadPptx } from '../lib/pptx';
 import { customerHtml, emptyReport, fileName, fsmText, missingFields, reportPages } from '../lib/report';
 import { fillTemplate, placeholders } from '../lib/templates';
 import type { NumberedItem, ServiceReport } from '../lib/types';
-import { printReport, ReportPreview } from './ReportDoc';
+import { FullPreview, printReport, ReportPreview } from './ReportDoc';
 import { FsmSendButton } from './FsmParts';
 import { ConfluenceSearchLink } from './ConfluenceParts';
 import { ToolLinks } from './ToolLinks';
@@ -184,7 +184,7 @@ function ReportEditor({ id }: { id: string }) {
     <>
       <PageHeader title={r.customer || 'Servicebericht'} sub={[r.site, r.machineNumbers && `Masch.-Nr. ${r.machineNumbers}`, r.servicePeriod].filter(Boolean).join(' · ')} actions={<>
         <button className="btn ghost" onClick={() => navigate('berichte')}>← Übersicht</button>
-        <button className="btn mobile-only" onClick={() => setPreview(true)}>Vorschau</button>
+        <button className="btn" onClick={() => setPreview(true)}>⛶ Vorschau</button>
         <button className="btn primary" onClick={exportPdf}>PDF</button>
         <button className="btn" onClick={exportPptx}>PowerPoint</button>
         <CopyButton text={text} label="FSM-Text kopieren" className="btn" />
@@ -255,6 +255,7 @@ function ReportEditor({ id }: { id: string }) {
             <div className="tabs">
               <button className={tab === 'doc' ? 'pill on' : 'pill'} onClick={() => setTab('doc')}>Dokument</button>
               <button className={tab === 'fsm' ? 'pill on' : 'pill'} onClick={() => setTab('fsm')}>FSM-Text</button>
+              {tab === 'doc' && <button className="btn small ghost fv-open" onClick={() => setPreview(true)} title="Vorschau im Vollbild">⛶ Vollbild</button>}
             </div>
             {tab === 'doc' ? <ReportPreview report={r} /> : <>
               {missing.length > 0 && <p className="warn">Fehlt noch ([___]): {missing.join(', ')}</p>}
@@ -267,9 +268,7 @@ function ReportEditor({ id }: { id: string }) {
 
       {headerOpen && <HeaderDialog initial={r} onClose={() => setHeaderOpen(false)} onSave={(x) => { setR(x); setHeaderOpen(false); }} />}
       {preview && (
-        <Modal title="Vorschau" onClose={() => setPreview(false)} footer={<><span className="spacer" /><button className="btn" onClick={exportPptx}>PowerPoint</button><button className="btn primary" onClick={exportPdf}>PDF</button></>}>
-          <ReportPreview report={r} />
-        </Modal>
+        <FullPreview report={r} onClose={() => setPreview(false)} actions={<><button className="btn small" onClick={exportPptx}>PowerPoint</button><button className="btn small primary" onClick={exportPdf}>PDF</button></>} />
       )}
       {snippetFor && <SnippetPicker onClose={() => setSnippetFor(null)} onPick={(t) => {
         const cur = r[snippetFor.list][snippetFor.i];
