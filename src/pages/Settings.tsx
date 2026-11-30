@@ -2,7 +2,7 @@ import { Logo } from '../brand';
 import { routeParam } from '../App';
 import { FsmSettingsCard } from './FsmParts';
 import { ConcurSettingsCard } from './ConcurParts';
-import { ConfluenceSettingsCard, OneDriveSettingsCard } from './ConfluenceParts';
+import { ConfluenceSettingsCard, MuKnowsSettingsCard, OneDriveSettingsCard } from './ConfluenceParts';
 import { download, Field, PageHeader, pickFile, useToast } from '../components';
 import { useEffect, useState } from 'react';
 import { db, exportAll, importAll, saveSettings, storageSelfTest, useSettings } from '../db';
@@ -123,6 +123,7 @@ export default function SettingsPage() {
         <FsmSettingsCard />
         <ConcurSettingsCard />
         <ConfluenceSettingsCard />
+        <MuKnowsSettingsCard />
         <OneDriveSettingsCard />
 
         <section className="card">

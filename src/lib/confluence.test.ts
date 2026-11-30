@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { machineQuery, normalizeBase, safeUrl, searchUrl } from './confluence';
+import { machineQuery, normalizeBase, queryUrl, safeUrl, searchUrl, validTemplate } from './confluence';
 
 describe('Confluence-Verlinkung', () => {
   it('Adresse vereinheitlichen (Cloud mit /wiki, nur https)', () => {
@@ -17,5 +17,11 @@ describe('Confluence-Verlinkung', () => {
     expect(machineQuery('Thermoforming packaging machine R 245', '150300')).toBe('R 245');
     expect(machineQuery('Traysealer T800')).toBe('T 800');
     expect(machineQuery('', '150300')).toBe('150300');
+  });
+  it('MuKnows-Frage-Link mit {q}', () => {
+    expect(queryUrl('https://muknows.example/chat?q={q}', 'Dokumente R 245')).toBe('https://muknows.example/chat?q=Dokumente%20R%20245');
+    expect(queryUrl('https://muknows.example/chat', 'x')).toBeNull();
+    expect(validTemplate('http://muknows.example/?q={q}')).toBe(false);
+    expect(validTemplate('https://muknows.example/?q={q}')).toBe(true);
   });
 });

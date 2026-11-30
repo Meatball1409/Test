@@ -38,3 +38,10 @@ export function machineQuery(name?: string, serial?: string): string {
   if (m) return `${m[1]} ${m[2]}`;
   return (name ?? '').trim() || (serial ?? '').trim();
 }
+
+/** Frage-Link aus Vorlage, z. B. https://muknows.firma.de/chat?q={q} → nur https, {q} Pflicht */
+export function queryUrl(template: string, q: string): string | null {
+  if (!template.includes('{q}') || !q.trim()) return null;
+  return safeUrl(template.replace('{q}', encodeURIComponent(q.trim())));
+}
+export const validTemplate = (t: string) => t.includes('{q}') && !!safeUrl(t.replace('{q}', 'test'));
