@@ -534,3 +534,14 @@ section.card[id] { scroll-margin-top: 80px; }
 section.card[id="urlaub"] { scroll-margin-top: 80px; }
 @media (max-width: 899px) { .kpis > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
 
+
+/* Dokumenten-Download-Portal */
+@media (min-width: 1000px) { .kb-pair { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); } }
+.kb-pair { gap: 0 1rem; }
+.kb-doc .kb-ico { background: color-mix(in srgb, #E0A21A 18%, transparent); color: #B7791F; }
+@media (prefers-color-scheme: dark) { .kb-doc .kb-ico { color: #F6C453; } }
+.kb-doc .kb-hint { color: var(--muted); }
+.kb-kinds { align-self: flex-start; max-width: 100%; }
+.kb-kinds button { padding: .35rem .7rem; font-size: .82rem; }
+.linkbtn { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: var(--accent-2); text-decoration: underline; text-align: left; }
+@media (prefers-color-scheme: dark) { .linkbtn { color: var(--accent); } }

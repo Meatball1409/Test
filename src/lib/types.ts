@@ -97,6 +97,9 @@ export interface Settings {
   /** MuKnows (hausinterne KI zur Dokumentensuche): Startadresse und optional Frage-Link mit {q} */
   muknowsUrl: string;
   muknowsQueryUrl: string;
+  /** Dokumenten-Download-Portal (Schaltpläne, 3D-Zeichnungen; nur im Firmennetz): Adresse und optional Such-Link mit {q} */
+  pdmUrl: string;
+  pdmQueryUrl: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -137,6 +140,8 @@ export const DEFAULT_SETTINGS: Settings = {
   oneDriveUrl: import.meta.env.VITE_ONEDRIVE_URL || 'https://www.office.com/launch/onedrive',
   muknowsUrl: import.meta.env.VITE_MUKNOWS_URL || 'https://muknows.services.multivac.com',
   muknowsQueryUrl: import.meta.env.VITE_MUKNOWS_QUERY_URL || '',
+  pdmUrl: import.meta.env.VITE_PDM_URL || 'https://mu-pdmweb/DocumentDownloadPortal',
+  pdmQueryUrl: import.meta.env.VITE_PDM_QUERY_URL || '',
 };
 
 export interface Snippet {
