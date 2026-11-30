@@ -28,16 +28,6 @@ export const MUKNOWS: ToolDef = {
 };
 export const TOOLS = [MUKNOWS];
 
-/** Übliche Varianten, wie KI-/Such-Oberflächen eine Frage per Link annehmen (MuKnows ist nur intern erreichbar – Test durch den Techniker) */
-export const QUERY_PATTERNS: { label: string; path: string; note: string }[] = [
-  { label: '?q=', path: '/?q={q}', note: 'z. B. Open WebUI – sendet oft sofort ab' },
-  { label: '?prompt=', path: '/?prompt={q}', note: 'z. B. LibreChat' },
-  { label: '?query=', path: '/?query={q}', note: '' },
-  { label: '/search?q=', path: '/search?q={q}', note: 'klassische Suche' },
-  { label: '/chat?q=', path: '/chat?q={q}', note: '' },
-  { label: '?message=', path: '/?message={q}', note: '' },
-];
-export const patternUrl = (base: string, path: string) => base.replace(/\/+$/, '') + path;
 
 const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
 const label = (d: ToolDef, q: string) => (d.id === 'muknows' ? q.replace(/^Dokumente /, '') : q);
@@ -58,7 +48,7 @@ export function MuKnowsSearchCard() {
     window.open(direct ?? s[d.urlKey], '_blank', 'noopener');
     const copied = await copying;
     if (direct) { toast('Frage an MuKnows übergeben' + (copied ? ' (zusätzlich kopiert)' : '')); return; }
-    toast(copied ? 'Frage kopiert – in MuKnows einfügen' : 'MuKnows geöffnet');
+    toast(copied ? 'Frage kopiert – in MuKnows ins Suchfeld einfügen' : 'MuKnows geöffnet – Frage bitte dort eintippen');
   }
   return (
     <section className="card kb kb-ai">
@@ -71,7 +61,7 @@ export function MuKnowsSearchCard() {
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Frag MuKnows, z. B. Wartungsplan R 245" aria-label="MuKnows fragen" enterKeyHint="send" />
         <button className="btn">Fragen</button>
       </form>
-      {!s[d.queryKey] && <p className="kb-hint">Die Frage wird kopiert und MuKnows geöffnet – dort einfügen. <a href="#/einstellungen/muknows">Direkt übergeben einrichten</a></p>}
+      {!s[d.queryKey] && <p className="kb-hint">„Fragen“ kopiert deine Frage und öffnet MuKnows – dort ins Suchfeld einfügen (PC: Strg+V · Handy: ins Feld tippen → Einsetzen).</p>}
     </section>
   );
 }
@@ -111,30 +101,10 @@ export function ToolSettingsCard({ d }: { d: ToolDef }) {
         </label>
         <label className="field wide"><span>Such-Link (optional)</span>
           <input value={tpl} onChange={(e) => setTpl(e.target.value)} placeholder={d.queryPlaceholder} inputMode="url" />
-          <small>Nur falls die Seite einen Suchbegriff per Link annimmt: {'{q}'} steht für den Suchbegriff. Dann gibt es ein Suchfeld auf der Startseite und „{d.ctx}“ bei Einsätzen und Berichten.</small>
+          <small>Nur falls {d.title} künftig einen Suchbegriff per Link annimmt (derzeit nicht): {'{q}'} steht für den Suchbegriff. Bis dahin wird die Frage kopiert und {d.title} geöffnet.</small>
         </label>
       </div>
       <button className="btn primary" onClick={save}>Speichern</button>
-      {d.id === 'muknows' && (url || s[d.urlKey]) && (
-        <div className="qtest">
-          <h3 className="h3">Frage direkt übergeben – Variante finden</h3>
-          <p className="muted small">Tippe nacheinander auf „Testen“. Bei der Variante, bei der „TechDesk Test“ in MuKnows im Suchfeld steht oder gleich gesucht wird, tippe auf „Übernehmen“. Danach landen Fragen aus TechDesk direkt in MuKnows.</p>
-          <ul>
-            {QUERY_PATTERNS.map((p) => {
-              const tplUrl = patternUrl(url || s[d.urlKey], p.path);
-              const active = s[d.queryKey] === tplUrl;
-              return (
-                <li key={p.path} className={active ? 'on' : ''}>
-                  <code>{p.label}</code><small>{p.note}</small>
-                  <a className="btn small" href={tplUrl.replace('{q}', encodeURIComponent('TechDesk Test'))} {...ext}>Testen ↗</a>
-                  <button className="btn small primary" disabled={active} onClick={() => { setTpl(tplUrl); void saveSettings({ [d.queryKey]: tplUrl } as Partial<Settings>); toast('Übernommen – Fragen gehen jetzt direkt an MuKnows'); }}>{active ? '✓ Aktiv' : 'Übernehmen'}</button>
-                </li>
-              );
-            })}
-          </ul>
-          {s[d.queryKey] && <button className="btn ghost small" onClick={() => { setTpl(''); void saveSettings({ [d.queryKey]: '' } as Partial<Settings>); toast('Zurück zu: Frage kopieren und MuKnows öffnen'); }}>Keine Variante funktioniert – zurücksetzen</button>}
-        </div>
-      )}
     </section>
   );
 }
