@@ -135,7 +135,7 @@ export const DEFAULT_SETTINGS: Settings = {
   confluenceUrl: import.meta.env.VITE_CONFLUENCE_URL || 'https://multivac.atlassian.net/wiki',
   confluenceLinks: [],
   oneDriveUrl: import.meta.env.VITE_ONEDRIVE_URL || 'https://www.office.com/launch/onedrive',
-  muknowsUrl: import.meta.env.VITE_MUKNOWS_URL || '',
+  muknowsUrl: import.meta.env.VITE_MUKNOWS_URL || 'https://muknows.services.multivac.com',
   muknowsQueryUrl: import.meta.env.VITE_MUKNOWS_QUERY_URL || '',
 };
 

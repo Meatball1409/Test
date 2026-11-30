@@ -19,7 +19,7 @@ const TRANSPORT: Record<Trip['transport'], string> = { auto: 'Privat-PKW', firme
 export default function Trips() {
   const param = routeParam();
   const trips = useLiveQuery(() => db.trips.orderBy('departure').reverse().toArray(), []) ?? [];
-  if (param) return <TripEditor param={param} />;
+  if (param) return <TripEditor param={param} mode="planung" />;
   const today = todayISO();
   const upcoming = trips.filter((t) => t.return.slice(0, 10) >= today).reverse();
   const past = trips.filter((t) => t.return.slice(0, 10) < today);
@@ -33,6 +33,7 @@ export default function Trips() {
   return (
     <>
       <PageHeader title="Reiseplanung" actions={<><ConcurSyncButton /><button className="btn primary" onClick={() => navigate('reisen', 'neu')}>+ Neue Reise</button></>} />
+      <TravelTabs active="planung" />
       {trips.length === 0 && <Empty>Noch keine Reisen. Plane Anreise und Hotel und rechne Spesen & Verpflegungspauschalen automatisch.</Empty>}
       {upcoming.length > 0 && <><h2 className="h2">Anstehend</h2><div className="cards">{upcoming.map(row)}</div></>}
       {past.length > 0 && <><h2 className="h2">Vergangen</h2><div className="cards">{past.map(row)}</div></>}
@@ -40,7 +41,7 @@ export default function Trips() {
   );
 }
 
-function TripEditor({ param }: { param: string }) {
+function TripEditor({ param, mode }: { param: string; mode: 'planung' | 'kosten' }) {
   const s = useSettings();
   const toast = useToast();
   const [t, setT] = useState<Trip | null>(null);
@@ -138,14 +139,18 @@ function TripEditor({ param }: { param: string }) {
 
   return (
     <>
-      <PageHeader title={t.title || t.destination || 'Neue Reise'} actions={<>
+      <PageHeader title={t.title || t.destination || 'Neue Reise'} actions={mode === 'planung' ? <>
         <button className="btn ghost" onClick={() => navigate('reisen')}>← Übersicht</button>
         <button className="btn" onClick={toCalendar}>In Kalender eintragen</button>
+      </> : <>
+        <button className="btn ghost" onClick={() => navigate('reisekosten')}>← Übersicht</button>
         <CopyButton text={summaryText} label="Abrechnung kopieren" className="btn" />
       </>} />
+      <TravelTabs active={mode} tripId={t.id} />
 
       <div className="split">
         <div className="editor">
+          {mode === 'planung' && <>
           <section className="card">
             <h2>Reisedaten</h2>
             <div className="form">
@@ -166,12 +171,22 @@ function TripEditor({ param }: { param: string }) {
             </div>
             {links.length > 0 && <div className="links">{links.map(([l, u]) => <a key={l} className="btn small" href={u} target="_blank" rel="noreferrer">{l} ↗</a>)}</div>}
           </section>
+          </>}
 
-          <StagesCard t={t} onChange={setT} />
+          {mode === 'kosten' && (
+            <section className="card trip-brief">
+              <div><b>{formatDateDE(t.departure.slice(0, 10))} – {formatDateDE(t.return.slice(0, 10))}</b><small>{[t.customer, t.destination, t.country, TRANSPORT[t.transport]].filter(Boolean).join(' · ')}</small></div>
+              {t.transport === 'auto' && <label className="km"><span>Gefahrene km</span><input type="number" min={0} value={t.km} onChange={(e) => set('km', Number(e.target.value))} /></label>}
+              <button className="btn small ghost" onClick={() => navigate('reisen', t.id)}>Reisedaten ändern</button>
+            </section>
+          )}
 
-          {!isDomestic(t.country) && <EntryInfo trip={t} />}
+          {mode === 'kosten' && <StagesCard t={t} onChange={setT} />}
+
+          {mode === 'planung' && !isDomestic(t.country) && <EntryInfo trip={t} />}
 
 
+          {mode === 'kosten' && (
           <section className="card">
             <div className="card-head"><h2>Belege / Ausgaben</h2><button className="btn small" onClick={exportCsv}>CSV</button></div>
             {t.expenses.map((x) => {
@@ -222,9 +237,11 @@ function TripEditor({ param }: { param: string }) {
             </div>
             <p className="muted small">PDF, Word, E-Mail, Text oder Foto. TechDesk liest den Beleg auf dem Gerät aus und schlägt Datum, Betrag, Währung, Kategorie und Anbieter vor.</p>
           </section>
+          )}
         </div>
 
         <aside className="preview">
+          {mode === 'planung' ? <CostMini t={t} total={costs.total} foreign={costs.foreign} /> : <>
           <ConcurTripCard t={t} onChange={setT} />
           <div className="card sticky">
             <h2>Kostenübersicht</h2>
@@ -250,9 +267,10 @@ function TripEditor({ param }: { param: string }) {
             {costs.meals.missing.length > 0 && <p className="result warn small">Keine Pauschale hinterlegt für {costs.meals.missing.join(', ')} – bitte unter „Länder & Verpflegung“ den Betrag eintragen.</p>}
             <p className="muted small">Ausland: BMF-Pauschalen 2026 je Land/Stadt. Inland: {eur(s.mealFull)} / {eur(s.mealPartial)}. Die Firmen-Reisekostenrichtlinie hat Vorrang.</p>
           </div>
+          </>}
         </aside>
       </div>
-      <button className="btn danger" onClick={async () => { if (confirm('Reise löschen?')) { await db.trips.delete(t.id); await db.events.delete('trip-' + t.id); navigate('reisen'); } }}>Reise löschen</button>
+      {mode === 'planung' && <button className="btn danger" onClick={async () => { if (confirm('Reise löschen?')) { await db.trips.delete(t.id); await db.events.delete('trip-' + t.id); navigate('reisen'); } }}>Reise löschen</button>}
     </>
   );
 }
@@ -366,5 +384,75 @@ function ReceiptFileDialog({ x, onClose, onReplace, onScan, onRemove }: { x: Exp
         </div>
       </div>
     </div>
+  );
+}
+
+/** Umschalter Reiseplanung / Reisekostenabrechnung (vor allem fürs Handy, wo die Seitenleiste fehlt) */
+function TravelTabs({ active, tripId }: { active: 'planung' | 'kosten'; tripId?: string }) {
+  const href = (r: 'reisen' | 'reisekosten') => `#/${r}${tripId ? '/' + tripId : ''}`;
+  return (
+    <div className="travel-tabs" role="tablist" aria-label="Reisen">
+      <a role="tab" aria-selected={active === 'planung'} className={active === 'planung' ? 'on' : ''} href={href('reisen')}>Reiseplanung</a>
+      <a role="tab" aria-selected={active === 'kosten'} className={active === 'kosten' ? 'on' : ''} href={href('reisekosten')}>Reisekostenabrechnung</a>
+    </div>
+  );
+}
+
+/** Reiseplanung: kurzer Blick auf die Kosten */
+function CostMini({ t, total, foreign }: { t: Trip; total: number; foreign: Record<string, number> }) {
+  const check = t.expenses.filter((e) => e.auto?.length).length;
+  return (
+    <div className="card sticky cost-mini">
+      <h2>Reisekosten</h2>
+      <p className="big">{eur(total)}{Object.entries(foreign).map(([c, v]) => <small key={c}> + {v.toLocaleString('de-DE', { minimumFractionDigits: 2 })} {c}</small>)}</p>
+      <p className="muted small">{t.expenses.length} {t.expenses.length === 1 ? 'Beleg' : 'Belege'}{check ? ` · ${check} zu prüfen` : ''} <ConcurTag t={t} /></p>
+      <button className="btn primary" onClick={() => navigate('reisekosten', t.id)}>Zur Reisekostenabrechnung →</button>
+    </div>
+  );
+}
+
+/** Reisekostenabrechnung: Übersicht aller Reisen mit Kosten und Abrechnungsstand */
+export function TravelCostsPage() {
+  const param = routeParam();
+  const s = useSettings();
+  const trips = useLiveQuery(() => db.trips.orderBy('departure').reverse().toArray(), []) ?? [];
+  if (param) return <TripEditor param={param} mode="kosten" />;
+  const year = todayISO().slice(0, 4);
+  const rows = trips.map((t) => ({ t, c: tripCosts(t, s) }));
+  const inYear = rows.filter((r) => r.t.departure.startsWith(year));
+  const open = rows.filter((r) => !r.t.concur?.status || r.t.concur.status === 'Entwurf' || r.t.concur.status === 'Zurückgewiesen');
+  return (
+    <>
+      <PageHeader title="Reisekostenabrechnung" actions={<><ConcurSyncButton /><button className="btn primary" onClick={() => navigate('reisen', 'neu')}>+ Neue Reise</button></>} />
+      <TravelTabs active="kosten" />
+      {trips.length === 0 ? <Empty>Noch keine Reisen. Lege unter Reiseplanung eine Reise an – hier rechnest du sie dann ab.</Empty> : <>
+        <div className="kpis cost-kpis">
+          <div className="kpi"><span>Reisekosten {year}</span><b>{eur(inYear.reduce((a, r) => a + r.c.total, 0))}</b><small>{inYear.length} {inYear.length === 1 ? 'Reise' : 'Reisen'}</small></div>
+          <div className="kpi"><span>Noch nicht eingereicht</span><b>{open.length}</b><small>{eur(open.reduce((a, r) => a + r.c.total, 0))}</small></div>
+          <div className="kpi"><span>Belege zu prüfen</span><b>{rows.reduce((a, r) => a + r.t.expenses.filter((e) => e.auto?.length).length, 0)}</b><small>automatisch erkannt</small></div>
+        </div>
+        <div className="cost-list">
+          {rows.map(({ t, c }) => {
+            const check = t.expenses.filter((e) => e.auto?.length).length;
+            const noReceipt = t.expenses.filter((e) => Number(e.amount) > 0 && !e.receiptFile && !pagesOf(e).length).length;
+            return (
+              <button key={t.id} className="card cost-row" onClick={() => navigate('reisekosten', t.id)}>
+                <div className="cr-main">
+                  <b>{t.title || t.destination || 'Reise'} <ConcurTag t={t} /></b>
+                  <small>{formatDateDE(t.departure.slice(0, 10))} – {formatDateDE(t.return.slice(0, 10))} · {[t.customer, t.country].filter(Boolean).join(' · ')}</small>
+                  {(check > 0 || noReceipt > 0 || c.meals.missing.length > 0) && <small className="cr-warn">{[check && `${check} Beleg${check > 1 ? 'e' : ''} prüfen`, noReceipt && `${noReceipt} ohne Beleg`, c.meals.missing.length && 'Pauschale fehlt'].filter(Boolean).join(' · ')}</small>}
+                </div>
+                <div className="cr-nums">
+                  <span>Verpflegung <b>{eur(c.meals.net)}</b></span>
+                  <span>Belege <b>{eur(c.expenses)}</b>{Object.entries(c.foreign).map(([k, v]) => <em key={k}> + {v.toLocaleString('de-DE', { minimumFractionDigits: 2 })} {k}</em>)}</span>
+                  {c.mileage > 0 && <span>Kilometer <b>{eur(c.mileage)}</b></span>}
+                  <span className="cr-total">Gesamt <b>{eur(c.total)}</b></span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </>}
+    </>
   );
 }

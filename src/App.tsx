@@ -8,7 +8,7 @@ import CalendarPage from './pages/Calendar';
 import TimePage from './pages/Time';
 import Reports from './pages/Reports';
 import Snippets from './pages/Snippets';
-import Trips from './pages/Trips';
+import Trips, { TravelCostsPage } from './pages/Trips';
 import Visa from './pages/Visa';
 import SettingsPage from './pages/Settings';
 
@@ -19,9 +19,16 @@ const ROUTES = [
   { id: 'berichte', label: 'Berichte', icon: 'report', C: Reports },
   { id: 'texte', label: 'FSM-Texte', icon: 'text', C: Snippets },
   { id: 'reisen', label: 'Reisen', icon: 'plane', C: Trips },
+  { id: 'reisekosten', label: 'Reisekostenabrechnung', icon: 'plane', C: TravelCostsPage, parent: 'reisen' },
   { id: 'visa', label: 'Visa', icon: 'globe', C: Visa },
   { id: 'einstellungen', label: 'Einstellungen', icon: 'settings', C: SettingsPage },
-] as const satisfies readonly { id: string; label: string; icon: IconName; C: () => JSX.Element }[];
+] as const satisfies readonly { id: string; label: string; icon: IconName; C: () => JSX.Element; parent?: string }[];
+
+/** Unterpunkte in der Seitenleiste */
+const SUB: Record<string, { id: string; label: string }[]> = {
+  reisen: [{ id: 'reisen', label: 'Reiseplanung' }, { id: 'reisekosten', label: 'Reisekostenabrechnung' }],
+};
+const groupOf = (id: string) => (ROUTES.find((r) => r.id === id) as { parent?: string } | undefined)?.parent ?? id;
 
 export type RouteId = (typeof ROUTES)[number]['id'];
 const current = () => (location.hash.replace('#/', '').split('/')[0] || 'home') as RouteId;
@@ -63,11 +70,23 @@ export default function App() {
           <Logo height={26} />
           <span className="app-tag">TechDesk · Service</span>
         </a>
-        {ROUTES.map((r) => (
-          <a key={r.id} href={`#/${r.id}`} className={'nav-item' + (r.id === R.id ? ' active' : '') + (r.id === 'einstellungen' ? ' last' : '')} aria-current={r.id === R.id ? 'page' : undefined}>
-            <span className="ico"><Icon name={r.icon} size={21} /></span><span className="lbl">{r.label}</span>
-          </a>
-        ))}
+        {ROUTES.filter((r) => !('parent' in r)).map((r) => {
+          const active = groupOf(R.id) === r.id;
+          const sub = SUB[r.id];
+          return (
+            <div key={r.id} className={'nav-group' + (sub ? ' has-sub' : '') + (active && sub ? ' open' : '') + (r.id === 'einstellungen' ? ' last' : '')}>
+              <a href={`#/${r.id}`} className={'nav-item' + (active ? ' active' : '') + (r.id === 'einstellungen' ? ' last' : '')} aria-current={active ? 'page' : undefined} aria-expanded={sub ? active : undefined}>
+                <span className="ico"><Icon name={r.icon} size={21} /></span><span className="lbl">{r.label}</span>
+                {sub && <span className="chev" aria-hidden="true">›</span>}
+              </a>
+              {sub && (
+                <div className="subnav" aria-hidden={!active}>
+                  <div>{sub.map((c) => <a key={c.id} href={`#/${c.id}`} tabIndex={active ? 0 : -1} className={'sub-item' + (R.id === c.id ? ' active' : '')} aria-current={R.id === c.id ? 'page' : undefined}>{c.label}</a>)}</div>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </nav>
       <main className="main">
         <FsmDemoBanner />

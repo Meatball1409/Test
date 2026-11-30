@@ -64,7 +64,7 @@ die FSM-Anmeldung des Technikers – siehe [docs/FSM_INTEGRATION.md](docs/FSM_IN
 SAP Concur (Reisekosten) wird über die Integrationsplattform der IT angebunden – siehe [docs/CONCUR_INTEGRATION.md](docs/CONCUR_INTEGRATION.md).
 Confluence ist als Verlinkung eingebunden (Suche, Lieblingsseiten, Maschinensuche an Einsatz und Bericht) – Anmeldung über den Firmen-Login in Confluence, Voreingestellt: https://multivac.atlassian.net/wiki (änderbar per `VITE_CONFLUENCE_URL`).
 Microsoft OneDrive: Button im Schnellzugriff (Firmenkonto), Voreinstellung per `VITE_ONEDRIVE_URL`.
-MuKnows (hausinterne KI zur Dokumentensuche): Kachel im Schnellzugriff, optional Frage-Link mit `{q}` – Voreinstellung per `VITE_MUKNOWS_URL` / `VITE_MUKNOWS_QUERY_URL`.
+MuKnows (hausinterne KI zur Dokumentensuche, https://muknows.services.multivac.com): Suchleiste auf der Startseite und Kachel im Schnellzugriff, optional Frage-Link mit `{q}` – Voreinstellung per `VITE_MUKNOWS_URL` / `VITE_MUKNOWS_QUERY_URL`.
 
 ## Wichtige Hinweise
 
