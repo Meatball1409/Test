@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useToast } from '../components';
+import { Icon } from '../icons';
 import { saveSettings, useSettings } from '../db';
 import { uid } from '../lib/dates';
 import { machineQuery, normalizeBase, safeUrl, searchUrl } from '../lib/confluence';
@@ -12,12 +13,16 @@ export function ConfluenceCard() {
   const [q, setQ] = useState('');
   if (!s.confluenceUrl && !s.confluenceLinks.length) return null;
   return (
-    <section className="card">
-      <div className="card-head"><h2>Confluence</h2>{s.confluenceUrl && <a className="btn small" href={s.confluenceUrl} target="_blank" rel="noopener noreferrer">Öffnen ↗</a>}</div>
+    <section className="card kb kb-conf">
+      <div className="kb-head">
+        <span className="kb-ico"><Icon name="book" size={20} /></span>
+        <div><h2>Confluence</h2><small>Wissen & Handbücher</small></div>
+        {s.confluenceUrl && <a className="btn small" href={s.confluenceUrl} target="_blank" rel="noopener noreferrer">Öffnen ↗</a>}
+      </div>
       {s.confluenceUrl && (
-        <form className="row" onSubmit={(e) => { e.preventDefault(); if (q.trim()) open(searchUrl(s.confluenceUrl, q)); }}>
-          <input className="grow" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Suchen, z. B. R 245 Siegelstation" aria-label="In Confluence suchen" />
-          <button className="btn">Suchen</button>
+        <form className="kb-search" onSubmit={(e) => { e.preventDefault(); if (q.trim()) open(searchUrl(s.confluenceUrl, q)); }}>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Suchen, z. B. R 245 Siegelstation" aria-label="In Confluence suchen" enterKeyHint="search" />
+          <button className="btn primary">Suchen</button>
         </form>
       )}
       {s.confluenceLinks.length > 0 && (

@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import { navigate } from '../App';
-import { useToast } from '../components';
+import { copyText, useToast } from '../components';
 import { saveSettings, useSettings } from '../db';
 import { Icon } from '../icons';
 import { machineQuery, queryUrl, toUrl, validTemplate } from '../lib/confluence';
@@ -40,19 +40,34 @@ export function ToolTile({ d, s }: { d: ToolDef; s: Settings }) {
     : <button className="tile" onClick={() => navigate('einstellungen', d.id)}><Icon name={d.icon} size={22} /><b>{d.title}</b><small>Adresse einrichten</small></button>;
 }
 
-/** Startseite: Suchfeld (nur mit Such-Link) */
-export function ToolCard({ d }: { d: ToolDef }) {
+/** Startseite: MuKnows-Suchleiste (eigenes, dunkles Design). Ohne Frage-Link: Frage kopieren und MuKnows öffnen. */
+export function MuKnowsSearchCard() {
   const s = useSettings();
+  const toast = useToast();
   const [q, setQ] = useState('');
-  if (!s[d.queryKey]) return null;
+  const d = MUKNOWS;
+  if (!s[d.urlKey]) return null;
+  async function ask(e: React.FormEvent) {
+    e.preventDefault();
+    if (!q.trim()) { window.open(s[d.urlKey], '_blank', 'noopener'); return; }
+    const direct = s[d.queryKey] ? queryUrl(s[d.queryKey], q) : null;
+    if (direct) { window.open(direct, '_blank', 'noopener'); return; }
+    const copied = await copyText(q.trim());
+    window.open(s[d.urlKey], '_blank', 'noopener');
+    toast(copied ? 'Frage kopiert – in MuKnows einfügen' : 'MuKnows geöffnet');
+  }
   return (
-    <section className="card">
-      <div className="card-head"><h2>{d.title}</h2>{s[d.urlKey] && <a className="btn small" href={s[d.urlKey]} {...ext}>Öffnen ↗</a>}</div>
-      <form className="row" onSubmit={(e) => { e.preventDefault(); const u = queryUrl(s[d.queryKey], q); if (u) window.open(u, '_blank', 'noopener'); }}>
-        <input className="grow" value={q} onChange={(e) => setQ(e.target.value)} placeholder={d.askPlaceholder} aria-label={`${d.title}: ${d.ask}`} />
-        <button className="btn">{d.ask}</button>
+    <section className="card kb kb-ai">
+      <div className="kb-head">
+        <span className="kb-ico"><Icon name="spark" size={20} /></span>
+        <div><h2>MuKnows</h2><small>KI-Dokumentensuche</small></div>
+        <a className="btn small" href={s[d.urlKey]} {...ext}>Öffnen ↗</a>
+      </div>
+      <form className="kb-search" onSubmit={ask}>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Frag MuKnows, z. B. Wartungsplan R 245" aria-label="MuKnows fragen" enterKeyHint="send" />
+        <button className="btn">Fragen</button>
       </form>
-      {d.note && <p className="muted small">{d.note}</p>}
+      {!s[d.queryKey] && <p className="kb-hint">Die Frage wird kopiert und MuKnows geöffnet – dort einfügen.</p>}
     </section>
   );
 }

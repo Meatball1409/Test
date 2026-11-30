@@ -126,6 +126,12 @@ export async function migrateDefaults() {
     if (cur && !cur.confluenceUrl) await db.settings.put({ ...cur, confluenceUrl: DEFAULT_SETTINGS.confluenceUrl });
     await setMeta('migrated-confluence', true);
   }
+  // Einmalig: MuKnows-Standardadresse eintragen, sobald eine festgelegt ist (eigene Adressen bleiben)
+  if (DEFAULT_SETTINGS.muknowsUrl && !(await getMeta<boolean>('migrated-muknows'))) {
+    const cur = await db.settings.get('main');
+    if (cur && !cur.muknowsUrl) await db.settings.put({ ...cur, muknowsUrl: DEFAULT_SETTINGS.muknowsUrl });
+    await setMeta('migrated-muknows', true);
+  }
   if (await getMeta<boolean>('migrated-by')) return;
   const cur = await db.settings.get('main');
   if (cur && cur.state === 'BW') await db.settings.put({ ...cur, state: 'BY' });

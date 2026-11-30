@@ -411,3 +411,29 @@ section.card[id] { scroll-margin-top: 80px; }
 .sumtable.meals td small { display: inline; }
 .sumtable .neg { color: var(--neg); }
 .result.small { font-size: .85rem; padding: .5rem .7rem; }
+
+/* Wissenssuche: Confluence + MuKnows nebeneinander */
+.kb-pair:empty { display: none; }
+.kb { display: flex; flex-direction: column; gap: .8rem; }
+.kb-head { display: flex; align-items: center; gap: .7rem; }
+.kb-head h2 { margin: 0; font-size: 1.05rem; }
+.kb-head small { color: var(--muted); font-size: .8rem; }
+.kb-head .btn { margin-left: auto; }
+.kb-ico { width: 2.3rem; height: 2.3rem; border-radius: 11px; display: grid; place-items: center; flex: none; }
+.kb-search { display: flex; gap: .5rem; }
+.kb-search input { flex: 1 1 auto; min-width: 0; }
+.kb-conf .kb-ico { background: var(--accent-soft); color: var(--accent-2); }
+.kb-conf .kb-search input { border-radius: 12px; }
+/* MuKnows: dunkles Multivac-Navy mit KI-Akzent */
+.kb-ai { background: radial-gradient(120% 140% at 0% 0%, #2F4380 0%, #1E2B50 55%, #141C36 100%); border-color: transparent; color: #fff; position: relative; overflow: hidden; }
+.kb-ai::after { content: ''; position: absolute; right: -40px; top: -40px; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 45%, transparent), transparent 70%); pointer-events: none; }
+.kb-ai .kb-head h2 { color: #fff; }
+.kb-ai .kb-head small { color: #C9D3E8; }
+.kb-ai .kb-ico { background: linear-gradient(135deg, #3B82C4, #8EC1EA); color: #fff; box-shadow: 0 4px 14px #3B82C466; }
+.kb-ai .btn.small { background: #ffffff14; border-color: #ffffff33; color: #fff; }
+.kb-ai .kb-search { position: relative; z-index: 1; }
+.kb-ai .kb-search input { background: #ffffff12; border: 1px solid #ffffff30; color: #fff; border-radius: 999px; padding-left: 1.1rem; }
+.kb-ai .kb-search input::placeholder { color: #C9D3E8; opacity: .85; }
+.kb-ai .kb-search input:focus { outline: 2px solid #8EC1EA; border-color: transparent; }
+.kb-ai .kb-search .btn { background: #fff; color: #1E2B50; border-color: #fff; border-radius: 999px; font-weight: 700; }
+.kb-hint { margin: 0; font-size: .78rem; color: #C9D3E8; position: relative; z-index: 1; }
