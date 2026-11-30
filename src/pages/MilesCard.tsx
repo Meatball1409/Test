@@ -3,7 +3,7 @@ import { Field, Modal, useToast } from '../components';
 import { saveSettings, useSettings } from '../db';
 import { Icon } from '../icons';
 import { autoQuad, loadImage, renderPage, toCanvas } from '../lib/scan';
-import type { MilesStatus } from '../lib/types';
+import type { MilesStatus, Settings } from '../lib/types';
 import { CropView, type Shot } from './ReceiptScanner';
 
 export const MM_STATUS: Record<MilesStatus, string> = {
@@ -52,11 +52,11 @@ export function MilesCard({ compact }: { compact?: boolean }) {
     );
 
   return (
-    <section className={`card mm-card${compact ? ' compact' : ''}`}>
+    <section className={`card mm-card${compact ? ' compact' : ''}${s.mmPortrait ? ' portrait' : ''}`}>
       <div className="card-head"><h2><Icon name="card" size={18} /> Miles &amp; More</h2>
         <button className="btn small ghost" onClick={() => setEdit(true)}>{hasCard ? 'Karte bearbeiten' : '+ Servicekarte'}</button></div>
       <div className="mm-wrap">
-        <button className={`mm-flip${flip ? ' on' : ''}`} onClick={() => (hasCard ? setFlip(!flip) : setEdit(true))} aria-label={hasCard ? 'Karte umdrehen' : 'Servicekarte hinzufügen'}>
+        <button className={`mm-flip${flip ? ' on' : ''}${s.mmPortrait ? ' portrait' : ''}`} onClick={() => (hasCard ? setFlip(!flip) : setEdit(true))} aria-label={hasCard ? 'Karte umdrehen' : 'Servicekarte hinzufügen'}>
           <div className="mm-inner">{front}{back}</div>
         </button>
         <div className="mm-actions">
@@ -68,15 +68,15 @@ export function MilesCard({ compact }: { compact?: boolean }) {
           {hasCard && <p className="muted small">Karte antippen zum Umdrehen. Kontostand und Punkte siehst du in der Miles-&amp;-More-App.</p>}
         </div>
       </div>
-      {edit && <MilesEdit onClose={() => setEdit(false)} />}
+      {edit && <MilesEdit s={s} onClose={() => setEdit(false)} />}
     </section>
   );
 }
 
-function MilesEdit({ onClose }: { onClose: () => void }) {
-  const s = useSettings();
+// Einstellungen vom Elternteil übernehmen: ein eigener useSettings() liefert beim ersten Rendern noch die Standardwerte
+function MilesEdit({ s, onClose }: { s: Settings; onClose: () => void }) {
   const toast = useToast();
-  const [d, setD] = useState({ mmStatus: s.mmStatus, mmNumber: s.mmNumber, mmCardName: s.mmCardName, mmValidUntil: s.mmValidUntil, mmFront: s.mmFront, mmBack: s.mmBack, mmUrl: s.mmUrl });
+  const [d, setD] = useState({ mmStatus: s.mmStatus, mmNumber: s.mmNumber, mmCardName: s.mmCardName, mmValidUntil: s.mmValidUntil, mmFront: s.mmFront, mmBack: s.mmBack, mmUrl: s.mmUrl, mmPortrait: s.mmPortrait });
   const [shot, setShot] = useState<{ side: 'mmFront' | 'mmBack'; shot: Shot } | null>(null);
 
   async function take(side: 'mmFront' | 'mmBack', camera: boolean) {
@@ -97,16 +97,16 @@ function MilesEdit({ onClose }: { onClose: () => void }) {
   }
   function accept() {
     if (!shot) return;
-    const page = renderPage(shot.shot.canvas, shot.shot.quad, 'farbe');
+    const page = renderPage(shot.shot.canvas, shot.shot.quad, 'original');
     const im = new Image();
     im.onload = () => {
-      // auf Kartenformat (85,6 × 54 mm) bringen; Hochformat-Aufnahme wird gedreht
+      // auf Kartenformat (85,6 × 54 mm) bringen – Ausrichtung wie fotografiert (hochkant oder quer)
       const portrait = im.height > im.width;
-      const c = document.createElement('canvas'); c.width = 1000; c.height = 631;
-      const g = c.getContext('2d')!;
-      if (portrait) { g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(im, 0, 0, c.height, c.width); }
-      else g.drawImage(im, 0, 0, c.width, c.height);
-      setD((x) => ({ ...x, [shot.side]: c.toDataURL('image/jpeg', 0.82) }));
+      const c = document.createElement('canvas');
+      c.width = portrait ? 631 : 1000; c.height = portrait ? 1000 : 631;
+      c.getContext('2d')!.drawImage(im, 0, 0, c.width, c.height);
+      const url = c.toDataURL('image/jpeg', 0.82);
+      setD((x) => ({ ...x, [shot.side]: url, ...(shot.side === 'mmFront' ? { mmPortrait: portrait } : {}) }));
       setShot(null);
     };
     im.src = page.dataUrl;
@@ -118,13 +118,21 @@ function MilesEdit({ onClose }: { onClose: () => void }) {
       <button className="btn primary" onClick={accept}>Übernehmen</button></>}>
       <p className="muted small">Ecken auf die Kartenkanten ziehen – das Bild wird gerade gerückt.</p>
       <CropView shot={shot.shot} onQuad={(quad) => setShot({ ...shot, shot: { ...shot.shot, quad } })} />
+      <div className="row wrap" style={{ marginTop: '.6rem' }}>
+        <button className="btn small" onClick={() => {
+          const rotate = shot.shot.rotate + 90;
+          const canvas = toCanvas(shot.shot.img, rotate, 1800);
+          setShot({ ...shot, shot: { ...shot.shot, rotate, canvas, preview: toCanvas(canvas, 0, 900).toDataURL('image/jpeg', 0.7), quad: autoQuad(canvas) } });
+        }}>↻ Drehen</button>
+        <button className="btn small" onClick={() => setShot({ ...shot, shot: { ...shot.shot, quad: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }] } })}>Ganzes Bild</button>
+      </div>
     </Modal>
   );
 
   const photo = (side: 'mmFront' | 'mmBack', label: string) => (
     <div className="mm-photo-field">
       <span>{label}</span>
-      {d[side] ? <img src={d[side]} alt={label} /> : <div className="mm-photo-empty"><Icon name="card" size={28} /></div>}
+      {d[side] ? <img className={d.mmPortrait ? 'portrait' : ''} src={d[side]} alt={label} /> : <div className="mm-photo-empty"><Icon name="card" size={28} /></div>}
       <div className="row wrap">
         <button className="btn small" onClick={() => take(side, true)}>📷 Foto</button>
         <button className="btn small" onClick={() => take(side, false)}>Galerie</button>
@@ -147,6 +155,12 @@ function MilesEdit({ onClose }: { onClose: () => void }) {
         <Field label="Status">
           <div className="seg mm-seg" role="group" aria-label="Status">
             {(Object.keys(MM_STATUS) as MilesStatus[]).map((k) => <button key={k} className={d.mmStatus === k ? 'on' : ''} onClick={() => setD({ ...d, mmStatus: k })}>{MM_STATUS[k]}</button>)}
+          </div>
+        </Field>
+        <Field label="Ausrichtung">
+          <div className="seg" role="group" aria-label="Ausrichtung">
+            <button className={d.mmPortrait ? 'on' : ''} onClick={() => setD({ ...d, mmPortrait: true })}>Hochkant</button>
+            <button className={!d.mmPortrait ? 'on' : ''} onClick={() => setD({ ...d, mmPortrait: false })}>Quer</button>
           </div>
         </Field>
         <Field label="Servicekartennummer (optional)"><input inputMode="numeric" autoComplete="off" value={fmtNumber(d.mmNumber)} onChange={(e) => setD({ ...d, mmNumber: e.target.value.replace(/[^\d]/g, '').slice(0, 20) })} placeholder="z. B. 9922 0000 0000 000" /></Field>

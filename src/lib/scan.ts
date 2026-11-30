@@ -7,7 +7,7 @@
 
 export interface Pt { x: number; y: number }
 export type Quad = [Pt, Pt, Pt, Pt]; // oben links, oben rechts, unten rechts, unten links
-export type ScanFilter = 'dokument' | 'grau' | 'farbe';
+export type ScanFilter = 'dokument' | 'grau' | 'farbe' | 'original';
 
 /** Schwellwert nach Otsu für Helligkeitswerte 0–255 */
 export function otsu(lum: ArrayLike<number>): number {
@@ -150,6 +150,7 @@ function percentile(d: Uint8ClampedArray, p: number): number {
 
 /** Scan-Filter direkt im Puffer anwenden */
 export function applyFilter(d: Uint8ClampedArray, mode: ScanFilter): void {
+  if (mode === 'original') return;
   const lo = percentile(d, 0.02), hi = Math.max(lo + 1, percentile(d, mode === 'dokument' ? 0.6 : 0.98));
   const k = 255 / (hi - lo);
   for (let i = 0; i < d.length; i += 4) {
@@ -209,5 +210,5 @@ export function renderPage(c: HTMLCanvasElement, q: Quad, mode: ScanFilter): { d
   applyFilter(px, mode);
   const o = document.createElement('canvas'); o.width = w; o.height = h;
   o.getContext('2d')!.putImageData(new ImageData(px, w, h), 0, 0);
-  return { dataUrl: o.toDataURL('image/jpeg', mode === 'farbe' ? 0.8 : 0.72), w, h };
+  return { dataUrl: o.toDataURL('image/jpeg', mode === 'farbe' || mode === 'original' ? 0.85 : 0.72), w, h };
 }
