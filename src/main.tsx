@@ -39,3 +39,15 @@ createRoot(document.getElementById('root')!).render(
     <ToastProvider><App /></ToastProvider>
   </StrictMode>,
 );
+
+// Startanimation ausblenden, sobald die App steht (mind. 2,4 s sichtbar, damit das Logo ganz einblendet)
+const splash = document.getElementById('splash');
+if (splash) {
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const wait = Math.max(0, (reduce ? 400 : 2400) - performance.now());
+  setTimeout(() => {
+    splash.classList.add('hide');
+    setTimeout(() => splash.remove(), 700);
+  }, wait);
+}
+
