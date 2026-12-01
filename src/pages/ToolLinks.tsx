@@ -8,6 +8,7 @@ import { saveSettings, useSettings } from '../db';
 import { Icon } from '../icons';
 import { machineQuery, queryUrl, toUrl, validTemplate } from '../lib/confluence';
 import type { Settings } from '../lib/types';
+import { msbLink } from '../lib/msb';
 import { pdmLink, PDM_FORMATS, splitNumbers, type PdmFormat, type PdmKind } from '../lib/pdm';
 
 type Key = 'muknowsUrl' | 'pdmUrl' | 'msbUrl';
@@ -48,6 +49,7 @@ export const MSB: ToolDef = {
   ask: 'Suchen', askPlaceholder: 'Maschinennummer oder Suchbegriff',
   ctx: 'Software Board', where: 'im Software Board', ctxFallback: true,
   ctxQuery: (_n, s) => (s ?? '').split(/[,;\s]+/).find(Boolean) ?? '',
+  link: msbLink,
 };
 export const TOOLS = [MUKNOWS, MSB, PDM];
 
@@ -55,6 +57,8 @@ export const TOOLS = [MUKNOWS, MSB, PDM];
 export async function runSearch(d: ToolDef, s: Settings, q: string, toast: (m: string) => void) {
   const base = s[d.urlKey];
   if (!q.trim()) { window.open(base, '_blank', 'noopener'); return; }
+  const linked = d.link?.(base, q) ?? null;
+  if (linked) { window.open(linked, '_blank', 'noopener'); toast(`${d.title}: ${q.trim()} geöffnet`); return; }
   const direct = s[d.queryKey] ? queryUrl(s[d.queryKey], q) : null;
   const copying = copyText(q.trim());
   window.open(direct ?? base, '_blank', 'noopener');
@@ -119,7 +123,7 @@ export function MsbSearchCard() {
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Maschinennummer oder Suchbegriff" aria-label="Im Machine Software Board suchen" enterKeyHint="search" />
         <button className="btn primary">Suchen</button>
       </form>
-      {!s[d.queryKey] && <p className="kb-hint">„Suchen“ kopiert den Begriff und öffnet das Software Board – dort ins Suchfeld einfügen. Einen direkten Such-Link kannst du in den Einstellungen hinterlegen.</p>}
+      <p className="kb-hint">Maschinennummer öffnet direkt die Maschinen-Seite. Anderen Suchtext kopiert TechDesk und öffnet das Board – dort einfügen.</p>
     </section>
   );
 }
