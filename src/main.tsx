@@ -4,6 +4,7 @@ import { registerSW } from 'virtual:pwa-register';
 import App from './App';
 import { ToastProvider, toastGlobal } from './components';
 import { db } from './db';
+import '@fontsource-variable/inter';
 import './styles.css';
 
 // Updates aktiv suchen – iPhones prüfen installierte Web-Apps sonst nur selten

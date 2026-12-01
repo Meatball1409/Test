@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+/* Schrift Inter liegt in TechDesk selbst (kein Abruf bei Google – DSGVO) */
 
 :root {
   --navy: #1E2B50; --navy-2: #2A3B6B; --accent: #3B82C4; --accent-2: #2B6CB0; --accent-soft: #E8F1FA; --sky: #8EC1EA;
@@ -19,7 +19,7 @@
   .logo-img.custom { background: #fff; padding: 4px 8px; border-radius: 8px; box-sizing: content-box; }
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; }
 h1 { font-size: 1.65rem; letter-spacing: -.02em; font-weight: 800; margin: 0; color: var(--text); }
 h2 { font-size: 1.02rem; font-weight: 700; letter-spacing: -.01em; margin: 0 0 .8rem; }
 h3 { font-size: .72rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 1.2rem 0 .4rem; }
