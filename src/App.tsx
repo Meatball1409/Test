@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import Docs from './pages/Docs';
 import { Logo } from './brand';
 import { BLOCKED_MSG, migrateDefaults, storageSelfTest } from './db';
 import { Icon, type IconName } from './icons';
@@ -20,13 +21,14 @@ const ROUTES = [
   { id: 'texte', label: 'FSM-Texte', icon: 'text', C: Snippets },
   { id: 'reisen', label: 'Reisen', icon: 'plane', C: Trips },
   { id: 'reisekosten', label: 'Reisekostenabrechnung', icon: 'plane', C: TravelCostsPage, parent: 'reisen' },
+  { id: 'dokumente', label: 'Reisedokumente', icon: 'card', C: Docs, parent: 'reisen' },
   { id: 'visa', label: 'Visa', icon: 'globe', C: Visa },
   { id: 'einstellungen', label: 'Einstellungen', icon: 'settings', C: SettingsPage },
 ] as const satisfies readonly { id: string; label: string; icon: IconName; C: () => JSX.Element; parent?: string }[];
 
 /** Unterpunkte in der Seitenleiste */
 const SUB: Record<string, { id: string; label: string }[]> = {
-  reisen: [{ id: 'reisen', label: 'Reiseplanung' }, { id: 'reisekosten', label: 'Reisekostenabrechnung' }],
+  reisen: [{ id: 'reisen', label: 'Reiseplanung' }, { id: 'reisekosten', label: 'Reisekostenabrechnung' }, { id: 'dokumente', label: 'Reisedokumente' }],
 };
 const groupOf = (id: string) => (ROUTES.find((r) => r.id === id) as { parent?: string } | undefined)?.parent ?? id;
 

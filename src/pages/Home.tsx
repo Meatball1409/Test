@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { DOC_KIND, docState, latestByDisease, stateText, tripDocIssues } from '../lib/traveldocs';
 import { MM_STATUS } from './MilesCard';
 import { navigate } from '../App';
 import { Icon } from '../icons';
@@ -61,6 +62,7 @@ export default function Home() {
         <div className="kpi"><span className="kpi-ico"><Icon name="calendar" /></span><span>Termine</span><b>{events.length}</b><small>in den nächsten 14 Tagen</small></div>
         <div className="kpi"><span className="kpi-ico"><Icon name="plane" /></span><span>Reisen</span><b>{trips.length}</b><small>anstehend</small></div>
       </div>
+      <DocAlerts />
 
       <FsmActivitiesCard />
       <div className="grid2 kb-pair">
@@ -105,5 +107,33 @@ export default function Home() {
         </section>
       </div>
     </>
+  );
+}
+
+/** Hinweise aus „Reisedokumente“: abgelaufen, läuft bald ab, Impfung fällig, Reise ohne gültigen Pass/Visum */
+function DocAlerts() {
+  const today = todayISO();
+  const docs = useLiveQuery(() => db.docs.toArray(), []) ?? [];
+  const trips = useLiveQuery(() => db.trips.where('departure').aboveOrEqual(today).toArray(), [today]) ?? [];
+  const items: { level: 'warn' | 'info'; text: string }[] = [];
+  for (const d of docs) {
+    if (d.kind === 'impfpass') continue;
+    const st = docState(d.expires, today);
+    if (st === 'expired') items.push({ level: 'warn', text: `${d.title || DOC_KIND[d.kind]} ist abgelaufen` });
+    else if (st === 'soon' && (d.kind === 'pass' || d.kind === 'ausweis')) items.push({ level: 'info', text: `${d.title || DOC_KIND[d.kind]}: ${stateText(d.expires, today)} (bis ${formatDateDE(d.expires!)})` });
+  }
+  for (const v of latestByDisease(docs.flatMap((d) => d.vaccinations ?? []))) {
+    if (v.until && v.until < today) items.push({ level: 'info', text: `Impfung ${v.disease} auffrischen (fällig seit ${formatDateDE(v.until)})` });
+  }
+  const soon = addDays(today, 60);
+  for (const t of trips.filter((x) => x.departure.slice(0, 10) <= soon)) {
+    for (const i of tripDocIssues(t, docs).filter((x) => x.level === 'warn')) items.push({ level: 'warn', text: `${t.title || t.country}: ${i.text}` });
+  }
+  if (!items.length) return null;
+  return (
+    <button className="card doc-alerts" onClick={() => navigate('dokumente')}>
+      <b><Icon name="card" size={18} /> Reisedokumente</b>
+      <ul className="doc-issues">{items.slice(0, 4).map((x) => <li key={x.text} className={x.level}>{x.text}</li>)}</ul>
+    </button>
   );
 }
