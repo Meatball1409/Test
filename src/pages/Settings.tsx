@@ -6,7 +6,7 @@ import { ConfluenceSettingsCard, OneDriveSettingsCard } from './ConfluenceParts'
 import { ToolSettingsCard, TOOLS } from './ToolLinks';
 import { download, Field, PageHeader, pickFile, useToast } from '../components';
 import { useEffect, useState } from 'react';
-import { db, exportAll, importAll, saveSettings, storageSelfTest, useSettings } from '../db';
+import { db, exportAll, importAll, saveSettings, storageSelfTest, useSettings, wipeAllData } from '../db';
 import { formatDateDE, todayISO } from '../lib/dates';
 import { fmtHours } from '../lib/time';
 import { STATES, type StateCode } from '../lib/holidays';
@@ -136,6 +136,15 @@ export default function SettingsPage() {
             <button className="btn" onClick={() => restore('replace')}>Sicherung wiederherstellen</button>
             <button className="btn ghost" onClick={async () => { await db.snippets.bulkPut(DEFAULT_SNIPPETS); toast('Standard-Vorlagen wiederhergestellt'); }}>Standard-Vorlagen zurücksetzen</button>
           </div>
+          <p className="muted small">Die Sicherungsdatei ist nicht verschlüsselt (Termine, Zeiten, Berichte, Reisen, Einstellungen inkl. Miles-&amp;-More-Karte). Nur im eigenen OneDrive oder auf dem Firmen-Laptop ablegen, nicht per Mail verschicken. Reisedokumente sind nicht enthalten.</p>
+          <h3 className="h3">Alle Daten von diesem Gerät löschen</h3>
+          <p className="muted small">Vor Gerätewechsel, Rückgabe oder Ausscheiden: löscht Termine, Zeiten, Berichte, Reisen, Belege, Reisedokumente, Einstellungen und die Offline-Kopie der App auf diesem Gerät. Daten in FSM und Concur bleiben unberührt.</p>
+          <button className="btn danger" onClick={async () => {
+            if (!confirm('Wirklich ALLE TechDesk-Daten auf diesem Gerät löschen? Das kann nicht rückgängig gemacht werden.')) return;
+            if (prompt('Zur Bestätigung LÖSCHEN eingeben') !== 'LÖSCHEN') { toast('Abgebrochen'); return; }
+            await wipeAllData();
+            location.reload();
+          }}>Alle Daten löschen</button>
         </section>
 
         <section className="card">

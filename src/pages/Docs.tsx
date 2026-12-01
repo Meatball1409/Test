@@ -140,7 +140,7 @@ export default function Docs() {
         </>
       )}
       {other.length > 0 && <><h2 className="h2">Sonstiges</h2><div className="cards doc-cards">{other.map(card)}</div></>}
-      {docs.length > 0 && <p className="muted small">Die Dokumente bleiben nur auf diesem Gerät und sind nicht in der Sicherungsdatei enthalten. Beim Abmelden werden sie gelöscht.</p>}
+      {docs.length > 0 && <p className="muted small">Die Dokumente bleiben nur auf diesem Gerät und sind nicht in der Sicherungsdatei enthalten. Löschen: einzeln hier oder alles unter Einstellungen → Daten & Sicherung.</p>}
 
       {edit && <DocEditor initial={edit.doc} isNew={edit.isNew} onClose={() => setEdit(null)} onView={setView} />}
       {view && (

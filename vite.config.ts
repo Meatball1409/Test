@@ -54,7 +54,8 @@ export default defineConfig({
           handler: 'CacheFirst',
           options: { cacheName: 'ocr', expiration: { maxEntries: 10 } },
         }, {
-          urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/,
+          // Schrift aus TechDesk selbst (nur die tatsächlich genutzten Zeichensätze werden geladen)
+          urlPattern: ({ url }) => url.pathname.endsWith('.woff2'),
           handler: 'CacheFirst',
           options: { cacheName: 'fonts', expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 } },
         }],

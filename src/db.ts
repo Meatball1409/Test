@@ -94,6 +94,14 @@ export async function wipeLocal() {
   });
 }
 
+/** Datenschutz: alles von diesem Gerät entfernen – Datenbank, Zwischenspeicher der App, Demo-Daten und Einstellungen im Browser */
+export async function wipeAllData() {
+  await wipeLocal();
+  try { localStorage.clear(); sessionStorage.clear(); } catch { /* egal */ }
+  try { if ('caches' in window) for (const k of await caches.keys()) await caches.delete(k); } catch { /* egal */ }
+  try { for (const r of (await navigator.serviceWorker?.getRegistrations()) ?? []) await r.unregister(); } catch { /* egal */ }
+}
+
 export async function exportAll(): Promise<string> {
   const data: Record<string, unknown[]> = {};
   for (const t of TABLES) data[t] = await db.table(t).toArray();
