@@ -5,7 +5,7 @@ import { navigate } from '../App';
 import { Icon } from '../icons';
 import { FsmActivitiesCard } from './FsmParts';
 import { ConfluenceCard } from './ConfluenceParts';
-import { DocSearchCard, MuKnowsSearchCard } from './ToolLinks';
+import { DocSearchCard, MsbSearchCard, MuKnowsSearchCard } from './ToolLinks';
 import { db, useSettings } from '../db';
 import { addDays, formatDateDE, isoWeek, todayISO, weekday, weekdayShort } from '../lib/dates';
 import { holidayName } from '../lib/holidays';
@@ -68,6 +68,7 @@ export default function Home() {
       <div className="grid2 kb-pair">
         <ConfluenceCard />
         <MuKnowsSearchCard />
+        <MsbSearchCard />
         <DocSearchCard />
       </div>
 

@@ -536,7 +536,8 @@ section.card[id="urlaub"] { scroll-margin-top: 80px; }
 
 
 /* Dokumenten-Download-Portal */
-@media (min-width: 1000px) { .kb-pair { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); } }
+@media (min-width: 1000px) { .kb-pair { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1700px) { .kb-pair { grid-template-columns: repeat(4, 1fr); } }
 .kb-pair { gap: 0 1rem; }
 .kb-doc .kb-ico { background: color-mix(in srgb, #E0A21A 18%, transparent); color: #B7791F; }
 @media (prefers-color-scheme: dark) { .kb-doc .kb-ico { color: #F6C453; } }
@@ -670,3 +671,10 @@ section.card[id="urlaub"] { scroll-margin-top: 80px; }
 .travel-tabs { overflow-x: auto; scrollbar-width: none; }
 .doc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: .8rem; }
 .tt-short { display: none; } @media (max-width: 480px) { .tt-full { display: none; } .tt-short { display: inline; } }
+
+/* Machine Software Board: eigenes, technisches Grün-Petrol */
+.kb-msb .kb-ico { background: color-mix(in srgb, #0F8C7E 16%, transparent); color: #0F7A6E; }
+@media (prefers-color-scheme: dark) { .kb-msb .kb-ico { color: #4FD1BF; } }
+.kb-msb .kb-search input { border-radius: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92rem; }
+.kb-msb .kb-search input::placeholder { font-family: 'Inter Variable', Inter, system-ui, sans-serif; }
+.kb-msb .kb-hint { color: var(--muted); }
