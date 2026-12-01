@@ -236,6 +236,31 @@ export interface TripStage {
 export interface MealsProvided { b?: boolean; l?: boolean; d?: boolean }
 export interface ChecklistItem { id: string; text: string; done: boolean }
 
+export type DocKind = 'pass' | 'ausweis' | 'visum' | 'impfpass' | 'sonstig';
+export interface Vaccination { id: string; disease: string; product?: string; date: string; until?: string; auto?: boolean }
+/** Reisedokument – bleibt nur auf diesem Gerät */
+export interface TravelDoc {
+  id: string;
+  kind: DocKind;
+  title: string;
+  /** Pass/Ausweis: ausstellendes Land · Visum: Zielland */
+  country?: string;
+  number?: string;
+  holder?: string;
+  birth?: string;
+  issued?: string;
+  validFrom?: string;
+  expires?: string;
+  note?: string;
+  /** Seiten als JPEG-Data-URLs */
+  pages: string[];
+  vaccinations?: Vaccination[];
+  /** automatisch erkannte Felder (bitte prüfen) */
+  auto?: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Trip {
   id: string;
   title: string;

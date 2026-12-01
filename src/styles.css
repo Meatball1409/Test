@@ -628,3 +628,45 @@ section.card[id="urlaub"] { scroll-margin-top: 80px; }
 .mm-flip.portrait .mm-back-info b { font-size: 7.4cqw; }
 .mm-photo-field img.portrait { aspect-ratio: 0.6306; max-height: 260px; width: auto; align-self: flex-start; }
 .mm-flip.portrait .mm-photo { padding: 0; }
+
+/* Reisedokumente */
+.doc-card { display: grid; grid-template-columns: 64px 1fr auto; gap: .8rem; align-items: center; text-align: left; border-left: 4px solid var(--line); }
+.doc-card.st-ok { border-left-color: #2e9d62; } .doc-card.st-soon { border-left-color: #d99a1a; } .doc-card.st-expired { border-left-color: #d64545; }
+.doc-thumb { width: 64px; height: 46px; border-radius: 8px; overflow: hidden; background: var(--bg); display: grid; place-items: center; color: var(--muted); border: 1px solid var(--line); }
+.doc-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.doc-body { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
+.doc-body span, .doc-body small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doc-badge { font-size: .76rem; font-weight: 700; padding: .2rem .55rem; border-radius: 999px; white-space: nowrap; background: var(--bg); color: var(--muted); }
+.doc-badge.st-ok { background: color-mix(in srgb, #2e9d62 15%, transparent); color: #2e9d62; }
+.doc-badge.st-soon { background: color-mix(in srgb, #d99a1a 18%, transparent); color: #b07800; }
+.doc-badge.st-expired { background: color-mix(in srgb, #d64545 15%, transparent); color: #d64545; }
+@media (prefers-color-scheme: dark) { .doc-badge.st-soon { color: #f0b840; } .doc-badge.st-ok { color: #5fd08f; } .doc-badge.st-expired { color: #ff7a7a; } }
+@media (max-width: 480px) { .doc-card { grid-template-columns: 52px 1fr; } .doc-thumb { width: 52px; height: 38px; } .doc-card .doc-badge { grid-column: 2; justify-self: start; } }
+.doc-busy .bar { height: 8px; border-radius: 99px; background: var(--bg); overflow: hidden; margin: .6rem 0; }
+.doc-busy .bar span { display: block; height: 100%; background: var(--accent); transition: width .3s; }
+.doc-issues { list-style: none; padding: 0; margin: .4rem 0; display: flex; flex-direction: column; gap: .35rem; }
+.doc-issues li { padding: .45rem .7rem; border-radius: 10px; font-size: .9rem; background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.doc-issues li.warn { background: color-mix(in srgb, #d99a1a 16%, transparent); }
+.doc-trip + .doc-trip { margin-top: .8rem; }
+.doc-alerts { display: block; text-align: left; width: 100%; margin-bottom: 1rem; }
+.doc-alerts b { display: flex; align-items: center; gap: .4rem; }
+.vacc { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.vacc th { text-align: left; color: var(--muted); font-weight: 600; font-size: .8rem; padding: .3rem .4rem; }
+.vacc td { padding: .45rem .4rem; border-top: 1px solid var(--line); }
+.vacc td small { color: var(--muted); }
+.vacc-edit { margin-top: 1rem; }
+.vacc-row { display: grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap: .4rem; margin-bottom: .4rem; align-items: center; border-radius: 10px; }
+@media (max-width: 520px) { .vacc-row { grid-template-columns: 1fr 1fr auto; } .vacc-row input:first-child { grid-column: 1 / -1; } }
+.auto-field, input.auto-field { background: color-mix(in srgb, #f2c230 18%, var(--card)) !important; }
+.vacc-row.auto-field { padding: .3rem; }
+.doc-kinds { flex-wrap: wrap; }
+.doc-pages { display: flex; flex-wrap: wrap; gap: .6rem; }
+.doc-pages figure { position: relative; margin: 0; width: 120px; }
+.doc-pages img { width: 120px; height: 86px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); cursor: zoom-in; display: block; }
+.doc-pages .icon { position: absolute; top: 4px; right: 4px; background: var(--card); border-radius: 50%; }
+.doc-addpage { width: 120px; height: 86px; border: 1px dashed var(--line); border-radius: 10px; background: var(--bg); color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; cursor: pointer; font: inherit; }
+.doc-view { display: grid; place-items: center; }
+.doc-view img { max-width: 100%; max-height: calc(100vh - 100px); border-radius: 8px; }
+.travel-tabs { overflow-x: auto; scrollbar-width: none; }
+.doc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: .8rem; }
+.tt-short { display: none; } @media (max-width: 480px) { .tt-full { display: none; } .tt-short { display: inline; } }

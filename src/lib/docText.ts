@@ -19,7 +19,7 @@ export function kindOf(f: { name: string; type: string }): FileKind {
 
 /* ---------- Texterkennung (lazy, offline) ---------- */
 
-type OcrWorker = { recognize(img: Blob | HTMLCanvasElement): Promise<{ data: { text: string } }>; terminate(): Promise<unknown> };
+type OcrWorker = { recognize(img: Blob | HTMLCanvasElement): Promise<{ data: { text: string } }>; setParameters(p: Record<string, string>): Promise<unknown>; terminate(): Promise<unknown> };
 let worker: Promise<OcrWorker> | null = null;
 let onProgress: ((p: number) => void) | null = null;
 export function ocrWorker(): Promise<OcrWorker> {

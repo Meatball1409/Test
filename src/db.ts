@@ -2,7 +2,7 @@ import Dexie, { type Table } from 'dexie';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { todayISO } from './lib/dates';
 import { BEST_PRACTICE_IDS, DEFAULT_SNIPPETS } from './lib/snippets';
-import { DEFAULT_SETTINGS, type CalendarEvent, type ServiceReport, type Settings, type Snippet, type TimeEntry, type Trip } from './lib/types';
+import { DEFAULT_SETTINGS, type CalendarEvent, type ServiceReport, type Settings, type Snippet, type TimeEntry, type TravelDoc, type Trip } from './lib/types';
 
 class TechDeskDB extends Dexie {
   events!: Table<CalendarEvent, string>;
@@ -12,6 +12,7 @@ class TechDeskDB extends Dexie {
   trips!: Table<Trip, string>;
   settings!: Table<Settings, string>;
   meta!: Table<{ key: string; value: unknown }, string>;
+  docs!: Table<TravelDoc, string>;
   constructor() {
     super('techdesk');
     this.version(1).stores({
@@ -24,6 +25,8 @@ class TechDeskDB extends Dexie {
     });
     // v2: Metadaten für den Abgleich (Besitzer des lokalen Speichers, Stand)
     this.version(2).stores({ meta: 'key' });
+    // v3: Reisedokumente (Pass, Visum, Impfpass) – nur lokal, nicht in der Sicherungsdatei
+    this.version(3).stores({ docs: 'id, kind, expires' });
     this.on('populate', (tx) => {
       tx.table('snippets').bulkAdd(DEFAULT_SNIPPETS);
       tx.table('settings').add({ ...DEFAULT_SETTINGS, overtimeStartDate: todayISO() });
@@ -82,8 +85,9 @@ export async function setMeta(k: string, value: unknown) {
 
 /** Alle Daten dieses Geräts löschen und Standardvorlagen neu anlegen (z. B. beim Abmelden) */
 export async function wipeLocal() {
-  await db.transaction('rw', [...TABLES.map((t) => db.table(t)), db.meta], async () => {
+  await db.transaction('rw', [...TABLES.map((t) => db.table(t)), db.meta, db.docs], async () => {
     for (const t of TABLES) await db.table(t).clear();
+    await db.docs.clear();
     await db.meta.clear();
     await db.snippets.bulkAdd(DEFAULT_SNIPPETS);
     await db.settings.add({ ...DEFAULT_SETTINGS, overtimeStartDate: todayISO() });

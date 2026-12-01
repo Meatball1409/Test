@@ -1,4 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { IssueList } from './Docs';
+import { tripDocIssues } from '../lib/traveldocs';
 import { MilesCard } from './MilesCard';
 import { useEffect, useRef, useState } from 'react';
 import { navigate, routeParam } from '../App';
@@ -297,6 +299,7 @@ function EntryInfo({ trip }: { trip: Trip }) {
             : hint.kind === 'embassy' ? 'Visum nur über Botschaft oder Konsulat.' : 'Visumfrei für Kurzaufenthalte – keine Vorab-Anmeldung nötig.'}
         </p>
       ) : <p className="muted">Land nicht im Visa-Kompass. Bitte beim <a href="https://www.auswaertiges-amt.de/de/reiseundsicherheit" target="_blank" rel="noreferrer">Auswärtigen Amt</a> prüfen.</p>}
+      <TripDocsHint trip={trip} />
       {todo.length > 0 && <><h3 className="h3">Vor der Reise erledigen</h3><ul className="todo">{todo.map((x) => <li key={x}>{x}</li>)}</ul></>}
     </section>
   );
@@ -390,12 +393,13 @@ function ReceiptFileDialog({ x, onClose, onReplace, onScan, onRemove }: { x: Exp
 }
 
 /** Umschalter Reiseplanung / Reisekostenabrechnung (vor allem fürs Handy, wo die Seitenleiste fehlt) */
-function TravelTabs({ active, tripId }: { active: 'planung' | 'kosten'; tripId?: string }) {
+export function TravelTabs({ active, tripId }: { active: 'planung' | 'kosten' | 'dokumente'; tripId?: string }) {
   const href = (r: 'reisen' | 'reisekosten') => `#/${r}${tripId ? '/' + tripId : ''}`;
   return (
     <div className="travel-tabs" role="tablist" aria-label="Reisen">
-      <a role="tab" aria-selected={active === 'planung'} className={active === 'planung' ? 'on' : ''} href={href('reisen')}>Reiseplanung</a>
-      <a role="tab" aria-selected={active === 'kosten'} className={active === 'kosten' ? 'on' : ''} href={href('reisekosten')}>Reisekostenabrechnung</a>
+      <a role="tab" aria-selected={active === 'planung'} className={active === 'planung' ? 'on' : ''} href={href('reisen')}><span className="tt-full">Reiseplanung</span><span className="tt-short">Planung</span></a>
+      <a role="tab" aria-selected={active === 'kosten'} className={active === 'kosten' ? 'on' : ''} href={href('reisekosten')}><span className="tt-full">Reisekostenabrechnung</span><span className="tt-short">Abrechnung</span></a>
+      <a role="tab" aria-selected={active === 'dokumente'} className={active === 'dokumente' ? 'on' : ''} href="#/dokumente"><span className="tt-full">Reisedokumente</span><span className="tt-short">Dokumente</span></a>
     </div>
   );
 }
@@ -455,6 +459,20 @@ export function TravelCostsPage() {
           })}
         </div>
       </>}
+    </>
+  );
+}
+
+/** Pass/Visum aus „Reisedokumente“ für diese Reise prüfen */
+function TripDocsHint({ trip }: { trip: Trip }) {
+  const docs = useLiveQuery(() => db.docs.toArray(), []);
+  if (!docs) return null;
+  const issues = tripDocIssues(trip, docs);
+  return (
+    <>
+      <h3 className="h3">Deine Reisedokumente</h3>
+      {issues.length ? <IssueList issues={issues} /> : <p className="result ok small">Pass{docs.some((d) => d.kind === 'visum' && d.country === trip.country) ? ' und Visum' : ''} für diese Reise gültig.</p>}
+      <a className="link small" href="#/dokumente">Reisedokumente öffnen →</a>
     </>
   );
 }
