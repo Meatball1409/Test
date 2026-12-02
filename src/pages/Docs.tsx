@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { StatusShareCard } from './TeamStatus';
 import { useState } from 'react';
 import { Empty, Field, Modal, PageHeader, useToast } from '../components';
 import { db } from '../db';
@@ -115,6 +116,7 @@ export default function Docs() {
         </section>
       )}
 
+      <StatusShareCard />
       {docs.length === 0 && !busy && (
         <Empty>Reisepass, Personalausweis, Visa oder Impfpass fotografieren oder als PDF hochladen. TechDesk liest Nummer und Ablaufdatum selbst aus und erinnert dich rechtzeitig – bei Reisen auch an die 6-Monats-Regel.</Empty>
       )}

@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie';
+import type { TeamStatus } from './lib/teamStatus';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { todayISO } from './lib/dates';
 import { BEST_PRACTICE_IDS, DEFAULT_SNIPPETS } from './lib/snippets';
@@ -13,6 +14,7 @@ class TechDeskDB extends Dexie {
   settings!: Table<Settings, string>;
   meta!: Table<{ key: string; value: unknown }, string>;
   docs!: Table<TravelDoc, string>;
+  team!: Table<TeamStatus & { id: string }, string>;
   constructor() {
     super('techdesk');
     this.version(1).stores({
@@ -27,6 +29,8 @@ class TechDeskDB extends Dexie {
     this.version(2).stores({ meta: 'key' });
     // v3: Reisedokumente (Pass, Visum, Impfpass) – nur lokal, nicht in der Sicherungsdatei
     this.version(3).stores({ docs: 'id, kind, expires' });
+    // v4: Team-Status (nur auf dem Gerät der Sachbearbeitung, nicht in der Sicherung)
+    this.version(4).stores({ team: 'id, name' });
     this.on('populate', (tx) => {
       tx.table('snippets').bulkAdd(DEFAULT_SNIPPETS);
       tx.table('settings').add({ ...DEFAULT_SETTINGS, overtimeStartDate: todayISO() });
@@ -85,9 +89,10 @@ export async function setMeta(k: string, value: unknown) {
 
 /** Alle Daten dieses Geräts löschen und Standardvorlagen neu anlegen (z. B. beim Abmelden) */
 export async function wipeLocal() {
-  await db.transaction('rw', [...TABLES.map((t) => db.table(t)), db.meta, db.docs], async () => {
+  await db.transaction('rw', [...TABLES.map((t) => db.table(t)), db.meta, db.docs, db.team], async () => {
     for (const t of TABLES) await db.table(t).clear();
     await db.docs.clear();
+    await db.team.clear();
     await db.meta.clear();
     await db.snippets.bulkAdd(DEFAULT_SNIPPETS);
     await db.settings.add({ ...DEFAULT_SETTINGS, overtimeStartDate: todayISO() });

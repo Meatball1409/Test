@@ -129,6 +129,15 @@ export default function SettingsPage() {
         <SimSettingsCard />
 
         <section className="card">
+          <h2>Sachbearbeitung</h2>
+          <p className="muted">Die Sachbearbeitung fragt regelmäßig Reisepass, Visa und Vielfliegerstatus ab. Techniker senden ihren Status unter Reisen → Reisedokumente → „Status senden“ an diese Adresse.</p>
+          <div className="form">
+            <Field label="E-Mail der Sachbearbeitung" wide><input type="email" value={s.statusEmail} onChange={(e) => saveSettings({ statusEmail: e.target.value.trim() })} placeholder="vorname.nachname@multivac.de" /></Field>
+          </div>
+          <label className="check" style={{ marginTop: '.6rem' }}><input type="checkbox" checked={s.adminMode} onChange={(e) => saveSettings({ adminMode: e.target.checked })} /> Ich bin die Sachbearbeitung – Bereich „Team-Status“ anzeigen</label>
+        </section>
+
+        <section className="card">
           <h2>Daten &amp; Sicherung</h2>
           <p className="muted">Alle Daten liegen nur auf diesem Gerät (offline nutzbar). Es gibt keinen TechDesk-Server und kein TechDesk-Konto. Mach regelmäßig eine Sicherung – damit überträgst du auch Daten zwischen Handy und PC.</p>
           <div className="row wrap">

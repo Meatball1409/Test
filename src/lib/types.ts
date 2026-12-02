@@ -110,6 +110,10 @@ export interface Settings {
   /** Microsoft Copilot (Firmen-KI) */
   copilotUrl: string;
   copilotQueryUrl: string;
+  /** Sachbearbeitung: E-Mail für den Status (Pass, Visa, Miles & More) */
+  statusEmail: string;
+  /** Team-Status-Bereich auf diesem Gerät anzeigen (für die Sachbearbeitung) */
+  adminMode: boolean;
   msbQueryUrl: string;
   /** Dokumenten-Download-Portal (Schaltpläne, 3D-Zeichnungen; nur im Firmennetz): Adresse und optional Such-Link mit {q} */
   pdmUrl: string;
@@ -170,6 +174,8 @@ export const DEFAULT_SETTINGS: Settings = {
   msbUrl: import.meta.env.VITE_MSB_URL || 'https://machinesoftwareboard.prod.dig.mucloud.digital',
   copilotUrl: import.meta.env.VITE_COPILOT_URL || 'https://m365.cloud.microsoft/chat',
   copilotQueryUrl: import.meta.env.VITE_COPILOT_QUERY_URL || '',
+  statusEmail: import.meta.env.VITE_STATUS_EMAIL || '',
+  adminMode: false,
   msbQueryUrl: import.meta.env.VITE_MSB_QUERY_URL || '',
   pdmUrl: import.meta.env.VITE_PDM_URL || 'https://mu-pdmweb/DocumentDownloadPortal',
   pdmQueryUrl: import.meta.env.VITE_PDM_QUERY_URL || '',
