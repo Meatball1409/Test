@@ -1,4 +1,5 @@
 import { Logo } from '../brand';
+import { currentUser, logout } from '../Login';
 import { routeParam } from '../App';
 import { FsmSettingsCard } from './FsmParts';
 import { ConcurSettingsCard } from './ConcurParts';
@@ -127,6 +128,12 @@ export default function SettingsPage() {
         {TOOLS.map((d) => <ToolSettingsCard key={d.id} d={d} />)}
         <OneDriveSettingsCard />
         <SimSettingsCard />
+
+        <section className="card">
+          <h2>Anmeldung</h2>
+          <p className="muted">Angemeldet als <b>{currentUser() ?? '–'}</b>. Testphase: Die Anmeldung sperrt nur die App-Oberfläche. Die Daten liegen weiter nur auf diesem Gerät; die Anmeldung über die Multivac-IT folgt.</p>
+          <button className="btn" onClick={logout}>Abmelden</button>
+        </section>
 
         <section className="card">
           <h2>Sachbearbeitung</h2>
