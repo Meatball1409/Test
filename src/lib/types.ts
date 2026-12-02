@@ -223,6 +223,13 @@ export interface ServiceReport {
   /** FSM 1.1: „Kein Problem aufgetreten“ */
   noProblem?: boolean;
   problems?: ReportProblem[];
+  /** FSM 1.2 Zählerstände */
+  noCounter?: boolean;
+  operatingHours?: string;
+  machineCycles?: string;
+  /** FSM 2 Sicherheit: Sichtprüfung ohne erkennbare Mängel? */
+  safetyOk?: 'ja' | 'nein';
+  customerRemarks?: string;
   fsm?: { activityId: string; code: string; sentAt?: string };
 }
 

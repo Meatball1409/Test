@@ -233,8 +233,8 @@ function ReportEditor({ id }: { id: string }) {
           </section>
 
           <div className="fsm-steps" aria-label="Aufbau wie in FSM">
-            <span className="step on">1</span><i /><span className="step on">1.1</span>
-            <small>{t.step1} · {t.step11} · {LANG_LABEL[r.lang ?? 'en']}</small>
+            <span className="step on">1</span><i /><span className="step on">1.1</span><i /><span className="step on">1.2</span><i /><span className="step on">2</span>
+            <small>{LANG_LABEL[r.lang ?? 'en']}</small>
           </div>
 
           <section className="card fsm-step">
@@ -285,6 +285,27 @@ function ReportEditor({ id }: { id: string }) {
               ))}
               <button className="btn" onClick={() => set('problems', [...(r.problems ?? []), { problem: '', cause: '', solution: '', measures: '' }])}>+ {t.problem}</button>
             </>}
+          </section>
+
+          <section className="card fsm-step">
+            <h2><span className="step">1.2</span> {t.step12}</h2>
+            {r.machineNumbers && <p className="muted small">Equipment: {r.equipment ? `${r.equipment} · ` : ''}{r.machineNumbers}</p>}
+            <label className="check fsm-check"><input type="checkbox" checked={!!r.noCounter} onChange={(e) => set('noCounter', e.target.checked)} /> {t.noCounter}</label>
+            {!r.noCounter && (
+              <div className="form">
+                <Field label={`${t.hours} *`}><input inputMode="numeric" value={r.operatingHours ?? ''} onChange={(e) => set('operatingHours', e.target.value.replace(/\D/g, ''))} placeholder="z. B. 12450" /></Field>
+                <Field label={`${t.cycles} *`}><input inputMode="numeric" value={r.machineCycles ?? ''} onChange={(e) => set('machineCycles', e.target.value.replace(/\D/g, ''))} placeholder="z. B. 3840000" /></Field>
+              </div>
+            )}
+          </section>
+
+          <section className="card fsm-step">
+            <h2><span className="step">2</span> {t.step2}</h2>
+            <p className="safety-q">{t.safetyQ} <b className="req">*</b></p>
+            <div className="seg safety-seg" role="radiogroup" aria-label={t.safetyShort}>
+              {(['ja', 'nein'] as const).map((k) => <button key={k} role="radio" aria-checked={r.safetyOk === k} className={r.safetyOk === k ? 'on' : ''} onClick={() => set('safetyOk', k)}>{k === 'ja' ? t.yes : t.no}</button>)}
+            </div>
+            <Field label={t.remarks} wide><textarea rows={2} value={r.customerRemarks ?? ''} onChange={(e) => set('customerRemarks', e.target.value)} /></Field>
           </section>
 
           <details className="card">

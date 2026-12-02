@@ -768,3 +768,8 @@ section.card[id="urlaub"] { scroll-margin-top: 80px; }
 .fsm-checkline { margin: .2rem 0 .5rem; font-size: .9rem; }
 .mobile-only-block { display: none; }
 @media (max-width: 1099px) { .mobile-only-block { display: block; } }
+
+.safety-q { color: #C53030; font-size: .85rem; line-height: 1.45; margin: .2rem 0 .6rem; }
+@media (prefers-color-scheme: dark) { .safety-q { color: #FF8A8A; } }
+.safety-seg { margin-bottom: .8rem; }
+.safety-seg button { min-width: 5rem; }
