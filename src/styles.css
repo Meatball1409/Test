@@ -784,3 +784,20 @@ section.card[id="urlaub"] { scroll-margin-top: 80px; }
 /* Schnellzugriff unten über die ganze Breite */
 @media (min-width: 1000px) { .kb-pair > .home-quick { grid-column: 1 / -1; } }
 .kb-pair > .home-quick .quick { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+
+/* Team-Status */
+.status-share .card-head h2 { display: flex; align-items: center; gap: .45rem; }
+.status-preview { white-space: pre-wrap; max-height: 16rem; overflow: auto; }
+.team-table { display: flex; flex-direction: column; }
+.team-table .tr { display: grid; grid-template-columns: 1.1fr 1.6fr 1.6fr 1.1fr .7fr 2rem; gap: .6rem; align-items: center; padding: .6rem .3rem; border-bottom: 1px solid var(--line); }
+.team-table .tr > span { display: flex; flex-wrap: wrap; gap: .3rem; min-width: 0; }
+.team-table .th { font-size: .78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.team-table .tr small { color: var(--muted); margin-left: .25rem; }
+.warn-text { color: #B7791F; font-weight: 600; }
+@media (max-width: 800px) {
+  .team-table .th { display: none; }
+  .team-table .tr { grid-template-columns: 1fr 2rem; }
+  .team-table .tr > b { grid-column: 1; }
+  .team-table .tr > button { grid-column: 2; grid-row: 1; }
+  .team-table .tr > span { grid-column: 1 / -1; }
+}

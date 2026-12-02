@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import TeamStatusPage from './pages/TeamStatus';
+import { useSettings } from './db';
 import Docs from './pages/Docs';
 import { Logo } from './brand';
 import { BLOCKED_MSG, migrateDefaults, storageSelfTest } from './db';
@@ -23,6 +25,7 @@ const ROUTES = [
   { id: 'reisekosten', label: 'Reisekostenabrechnung', icon: 'plane', C: TravelCostsPage, parent: 'reisen' },
   { id: 'dokumente', label: 'Reisedokumente', icon: 'card', C: Docs, parent: 'reisen' },
   { id: 'visa', label: 'Visa', icon: 'globe', C: Visa },
+  { id: 'team', label: 'Team-Status', icon: 'users', C: TeamStatusPage },
   { id: 'einstellungen', label: 'Einstellungen', icon: 'settings', C: SettingsPage },
 ] as const satisfies readonly { id: string; label: string; icon: IconName; C: () => JSX.Element; parent?: string }[];
 
@@ -58,6 +61,7 @@ export default function App() {
   }, []);
   const storageErrorRef = useRef<string | null>(null);
   storageErrorRef.current = storageError;
+  const settings = useSettings();
   const R = ROUTES.find((r) => r.id === route) ?? ROUTES[0];
   return (
     <div className="shell">
@@ -73,7 +77,7 @@ export default function App() {
           <Logo height={26} />
           <span className="app-tag">TechDesk · Service</span>
         </a>
-        {ROUTES.filter((r) => !('parent' in r)).map((r) => {
+        {ROUTES.filter((r) => !('parent' in r) && (r.id !== 'team' || settings.adminMode)).map((r) => {
           const active = groupOf(R.id) === r.id;
           const sub = SUB[r.id];
           return (
