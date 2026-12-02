@@ -34,6 +34,11 @@ export function missingFields(r: ServiceReport): string[] {
   if (f.length === 0) out.push(t.work);
   f.forEach((x, i) => { if (!x.text.trim() && !x.title.trim()) out.push(`${t.work} ${i + 1}`); });
   if (!r.noFurtherMeasures && filled(r.recommendations).length === 0) out.push(t.further);
+  if (!r.noCounter) {
+    if (!/^\d+$/.test((r.operatingHours ?? '').trim())) out.push(t.hours);
+    if (!/^\d+$/.test((r.machineCycles ?? '').trim())) out.push(t.cycles);
+  }
+  if (!r.safetyOk) out.push(t.step2);
   if (!r.noProblem) {
     const ps = problemsOf(r);
     if (ps.length === 0) out.push(t.problem);
@@ -75,7 +80,13 @@ export function fsmSections(r: ServiceReport): FsmSection[] {
       );
     });
   }
-  return [s1, s11];
+  const s12: FsmSection = { step: '1.2', title: t.step12, fields: [{ label: t.noCounter, text: r.noCounter ? t.yes : '', check: true },
+    ...(r.noCounter ? [] : [{ label: t.hours, text: v(r.operatingHours), required: true }, { label: t.cycles, text: v(r.machineCycles), required: true }])] };
+  const s2: FsmSection = { step: '2', title: t.step2, fields: [
+    { label: t.safetyShort, text: r.safetyOk === 'ja' ? t.yes : r.safetyOk === 'nein' ? t.no : M, required: true },
+    { label: t.remarks, text: (r.customerRemarks ?? '').trim() },
+  ] };
+  return [s1, s11, s12, s2];
 }
 
 /** Plain text für SAP FSM: keine Tabellen, keine Markdown-Zeichen, Überschriften in GROSSBUCHSTABEN */
@@ -153,7 +164,8 @@ export function reportPages(r: ServiceReport, b: Branding, summary = r.summary):
     ? sec(N(), t.summary) + `<div class="grid3">${[[t.problem, summary.problem], [t.cause, summary.cause], [t.result, summary.result]]
       .map(([k, x]) => `<div class="card"><h3>${k}</h3>${paras(x)}</div>`).join('')}</div>` : '';
   const info = [[t.servicePeriod, r.servicePeriod], [t.customer, r.customer], [t.site, r.site], [t.equipment, r.equipment],
-    [t.projectNo, r.projectNumber ?? ''], [t.machineNos, r.machineNumbers], [t.technicians, r.technicians], [t.assignment, r.assignmentType]]
+    [t.projectNo, r.projectNumber ?? ''], [t.machineNos, r.machineNumbers], [t.technicians, r.technicians], [t.assignment, r.assignmentType],
+    ...(r.noCounter ? [] : [[t.hours, r.operatingHours ?? ''], [t.cycles, r.machineCycles ?? '']])]
     .map(([k, x]) => `<tr><td>${k}</td><td>${esc(v(x))}</td></tr>`).join('');
   const page2 = shell(sum + sec(N(), t.general) + `<div class="card"><table class="info">${info}</table></div>`
     + (r.initialSituation.trim() ? sec(N(), t.arrival) + `<div class="card">${paras(r.initialSituation)}</div>` : ''));
@@ -192,12 +204,14 @@ export function reportPages(r: ServiceReport, b: Branding, summary = r.summary):
   const further = r.noFurtherMeasures
     ? sec(N(), t.further) + `<div class="card"><p>${t.noFurtherText}</p></div>`
     : recs.length ? sec(N(), t.further) + recs.map((x, i) => `<div class="card rec"><span class="num">${pad2(i + 1)}</span><div><h4>${esc(v(x.title))}</h4>${x.text.trim() ? paras(x.text) : ''}</div></div>`).join('') : '';
+  const safety = r.safetyOk || (r.customerRemarks ?? '').trim()
+    ? sec(N(), t.step2) + `<div class="card"><h3>${t.safetyShort}</h3><p><b>${r.safetyOk === 'ja' ? t.yes : r.safetyOk === 'nein' ? t.no : M}</b></p>${(r.customerRemarks ?? '').trim() ? `<h3 style="margin-top:4mm">${t.remarks}</h3>${paras(r.customerRemarks!)}` : ''}</div>` : '';
   const sign = `<div class="sign"><div>${t.signTech}</div><div>${t.signCustomer}</div></div>`;
   // Unterschriften wie bisher in der letzten Karte (Abschluss), sonst in einer eigenen Karte
   const concl = r.conclusion.trim() || open.length
     ? sec(N(), t.conclusion) + `<div class="card">${r.conclusion.trim() ? `<p><b>${esc(r.conclusion.trim())}</b></p>` : ''}${open.length ? `<h3 style="margin-top:4mm">${t.openItems}</h3><ul class="open">${open.map((o) => `<li>${esc(o)}</li>`).join('')}</ul>` : ''}
     ${sign}</div>` : `<div class="card">${sign}</div>`;
-  const last = shell(further + concl);
+  const last = shell(further + safety + concl);
 
   return `${cover}${page2}${work.join('')}${problems.join('')}${last}`;
 }

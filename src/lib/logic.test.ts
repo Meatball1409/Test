@@ -105,7 +105,10 @@ describe('Servicebericht', () => {
       findings: [{ title: 'Siegelstation', text: 'Heizelement getauscht.' }], noFurtherMeasures: true,
       problems: [{ problem: 'Siegelnaht undicht', cause: 'Heizelement defekt', solution: 'Heizelement getauscht', measures: '' }] };
     const secs = fsmSections(r);
-    expect(secs.map((s) => s.step + ' ' + s.title)).toEqual(['1 Arbeitsbericht', '1.1 Problemanalyse']);
+    expect(secs.map((s) => s.step + ' ' + s.title)).toEqual(['1 Arbeitsbericht', '1.1 Problemanalyse', '1.2 Zählerstände', '2 Sicherheit']);
+    expect(missingFields(r)).toEqual(expect.arrayContaining(['Betriebsstunden', 'Maschinentakte', 'Sicherheit']));
+    expect(missingFields({ ...r, noCounter: true, safetyOk: 'ja' as const })).not.toEqual(expect.arrayContaining(['Betriebsstunden']));
+    expect(fsmText({ ...r, operatingHours: '12450', machineCycles: '3840000', safetyOk: 'ja' as const })).toContain('Sichtprüfung ohne erkennbare Mängel:');
     expect(secs[0].fields.map((f) => f.label)).toEqual(['Zustand der Anlage beim Eintreffen', 'Einsatzverlauf / Durchgeführte Arbeiten', 'Keine weiteren Maßnahmen', 'Information an Helpdesk']);
     expect(secs[1].fields.find((f) => f.label === 'Ursache')?.text).toBe('Heizelement defekt');
     const t = fsmText(r);

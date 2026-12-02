@@ -77,7 +77,7 @@ export async function downloadPptx(r: ServiceReport, b: Branding) {
   // 3 Ausgangslage
   cards(content(t.background, t.general), [
     { title: t.arrival, text: val(r.initialSituation) },
-    { title: t.equipment, text: `${val(r.equipment)}\n${t.projectNo}: ${val(r.projectNumber ?? '')}\n${t.machineNos}: ${val(r.machineNumbers)}` },
+    { title: t.equipment, text: `${val(r.equipment)}\n${t.projectNo}: ${val(r.projectNumber ?? '')}\n${t.machineNos}: ${val(r.machineNumbers)}` + (r.noCounter ? '' : `\n${t.hours}: ${val(r.operatingHours)}\n${t.cycles}: ${val(r.machineCycles)}`) },
     { title: t.assignment, text: `${val(r.assignmentType)}\n${t.servicePeriod}: ${val(r.servicePeriod)}` },
   ]);
 
@@ -94,6 +94,7 @@ export async function downloadPptx(r: ServiceReport, b: Branding) {
   // 6 Weitere Maßnahmen + Abschluss
   const recCards = rec.map((x, j) => ({ n: String(f.length + ps.length + j + 1).padStart(2, '0'), title: val(x.title), text: x.text.trim() }));
   if (r.noFurtherMeasures) recCards.push({ n: '', title: t.noFurther, text: t.noFurtherText });
+  if (r.safetyOk || (r.customerRemarks ?? '').trim()) recCards.push({ n: '', title: t.step2, text: `${t.safetyShort}: ${r.safetyOk === 'ja' ? t.yes : r.safetyOk === 'nein' ? t.no : '[___]'}` + ((r.customerRemarks ?? '').trim() ? `\n\n${t.remarks}: ${r.customerRemarks!.trim()}` : '') });
   const open = r.openItems.filter((o) => o.trim());
   if (r.conclusion.trim() || open.length) recCards.push({ n: '', title: t.conclusion, text: r.conclusion.trim() + (open.length ? `\n\n${t.nextSteps}:\n` + open.map((o) => '– ' + o).join('\n') : '') });
   for (let i = 0; i < recCards.length; i += 3)
