@@ -698,3 +698,28 @@ section.card[id="urlaub"] { scroll-margin-top: 80px; }
 .home-cal .list li { padding-top: .45rem; padding-bottom: .45rem; }
 .home-cal .list small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-cal .link { background: none; border: 0; padding: .4rem 0 0; color: var(--accent); cursor: pointer; font: inherit; }
+
+/* Schnellzugriff einrichten */
+.tile-add { border-style: dashed; background: transparent; align-items: flex-start; }
+.tile-add .tile-plus { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); margin-bottom: .2rem; }
+.tile-add .tile-plus svg { margin: 0; }
+.tile-add b { color: var(--accent); }
+.quick.editing .tile-edit { position: relative; cursor: default; border-style: dashed; padding-bottom: 2.6rem; }
+.quick.editing .tile-edit:hover { transform: none; background: var(--field); border-color: var(--line); }
+.tile-tools { position: absolute; left: .5rem; right: .5rem; bottom: .45rem; display: flex; gap: .15rem; justify-content: space-between; }
+.tile-tools .icon { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--card); border: 1px solid var(--line); color: var(--text); cursor: pointer; padding: 0; }
+.tile-tools .icon svg { margin: 0; color: currentColor; }
+.tile-tools .icon:disabled { opacity: .35; cursor: default; }
+.tile-tools .icon.danger { color: var(--neg, #d64545); margin-left: auto; }
+.quick-tabs { margin-bottom: 1rem; }
+.quick-form { display: grid; gap: 1rem; }
+.quick-icons { display: flex; flex-wrap: wrap; gap: .4rem; }
+.quick-icons button { width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--field); color: var(--text); display: grid; place-items: center; cursor: pointer; }
+.quick-icons button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.quick-preview { display: flex; flex-direction: column; gap: .35rem; max-width: 220px; }
+.quick-preview > small { color: var(--muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; }
+.quick-preview .tile { cursor: default; }
+.quick-preview .tile:hover { transform: none; }
+.quick-builtins { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .6rem; }
+.field-error { color: var(--neg, #d64545) !important; }
+.card-head .row { gap: .4rem; align-items: center; }
