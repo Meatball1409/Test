@@ -136,7 +136,7 @@ export function OneDriveSettingsCard() {
       <div className="form">
         <label className="field wide"><span>OneDrive-Adresse</span>
           <div className="row">
-            <input className="grow" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://firma-my.sharepoint.com" inputMode="url" />
+            <input className="grow" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://multivaccloud-my.sharepoint.com/" inputMode="url" />
             <button className="btn" onClick={() => {
               if (!url.trim()) { void saveSettings({ oneDriveUrl: '' }); toast('OneDrive-Button ausgeblendet'); return; }
               const u = safeUrl(/^https?:\/\//i.test(url.trim()) ? url : `https://${url.trim()}`);
@@ -144,7 +144,7 @@ export function OneDriveSettingsCard() {
               setUrl(u); void saveSettings({ oneDriveUrl: u }); toast('OneDrive-Adresse gespeichert');
             }}>Speichern</button>
           </div>
-          <small>Standard: Microsoft 365 OneDrive. Leer lassen blendet die Kachel aus.</small>
+          <small>Standard: Multivac-OneDrive (SharePoint). Leer lassen blendet die Kachel aus.</small>
         </label>
         <OneDriveQueryField />
       </div>
