@@ -158,8 +158,9 @@ export const DEFAULT_SETTINGS: Settings = {
   homeAddress: '',
   confluenceUrl: import.meta.env.VITE_CONFLUENCE_URL || 'https://multivac.atlassian.net/wiki',
   confluenceLinks: [],
-  oneDriveUrl: import.meta.env.VITE_ONEDRIVE_URL || 'https://www.office.com/launch/onedrive',
-  oneDriveQueryUrl: import.meta.env.VITE_ONEDRIVE_QUERY_URL || '',
+  // Firmen-OneDrive (SharePoint): öffnet das eigene OneDrive des angemeldeten Technikers
+  oneDriveUrl: import.meta.env.VITE_ONEDRIVE_URL || 'https://multivaccloud-my.sharepoint.com/',
+  oneDriveQueryUrl: import.meta.env.VITE_ONEDRIVE_QUERY_URL || 'https://multivaccloud-my.sharepoint.com/query?q={q}&searchScope=all',
   simUrl: import.meta.env.VITE_SIM_URL || 'http://muwo-syn-buildm:8080/blue/organizations/jenkins/tools%2FCreateSimuArchive/activity/',
   muknowsUrl: import.meta.env.VITE_MUKNOWS_URL || 'https://muknows.services.multivac.com',
   muknowsQueryUrl: import.meta.env.VITE_MUKNOWS_QUERY_URL || '',

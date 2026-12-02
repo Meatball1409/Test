@@ -156,6 +156,17 @@ export async function migrateDefaults() {
     if (cur?.muknowsQueryUrl) await db.settings.put({ ...cur, muknowsQueryUrl: '' });
     await setMeta('muknows-query-reset', true);
   }
+  // Einmalig: Firmen-OneDrive mit direkter Suche eintragen (eigene Adressen bleiben)
+  if (!(await getMeta<boolean>('onedrive-search-1'))) {
+    const cur = await db.settings.get('main');
+    if (cur) {
+      const patch: Partial<typeof cur> = {};
+      if (!cur.oneDriveUrl || cur.oneDriveUrl === 'https://www.office.com/launch/onedrive') patch.oneDriveUrl = DEFAULT_SETTINGS.oneDriveUrl;
+      if (!cur.oneDriveQueryUrl) patch.oneDriveQueryUrl = DEFAULT_SETTINGS.oneDriveQueryUrl;
+      if (Object.keys(patch).length) await db.settings.put({ ...cur, ...patch });
+    }
+    await setMeta('onedrive-search-1', true);
+  }
   if (await getMeta<boolean>('migrated-by')) return;
   const cur = await db.settings.get('main');
   if (cur && cur.state === 'BW') await db.settings.put({ ...cur, state: 'BY' });
