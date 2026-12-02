@@ -685,8 +685,6 @@ section.card[id="urlaub"] { scroll-margin-top: 80px; }
 .kb-od .kb-search input { border-radius: 999px; padding-left: 1rem; }
 .kb-od .kb-search .btn { border-radius: 999px; }
 .kb-od .kb-hint { color: var(--muted); }
-/* Dokumente unten über die ganze Breite */
-@media (min-width: 1000px) { .kb-pair > .kb-doc:last-child { grid-column: 1 / -1; } }
 
 /* Startseite: Schnellzugriff breit, Kalender schmal daneben */
 .home-row { display: grid; gap: 0 1rem; }
