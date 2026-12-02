@@ -1,5 +1,6 @@
 import { toPlainText } from './templates';
-import type { NumberedItem, ServiceReport } from './types';
+import type { NumberedItem, ReportProblem, ServiceReport } from './types';
+import { T } from './reportI18n';
 
 export const M = '[___]';
 const v = (s?: string) => (s && s.trim() ? s.trim() : M);
@@ -10,57 +11,102 @@ export function emptyReport(id: string, technician = ''): ServiceReport {
   return {
     id, createdAt: now, updatedAt: now, topic: '', servicePeriod: '', customer: '', site: '', equipment: '',
     machineNumbers: '', projectNumber: '', technicians: technician, assignmentType: '', initialSituation: '',
-    findings: [{ title: '', text: '' }], recommendations: [], conclusion: '', openItems: [],
+    findings: [{ title: '', text: '' }], recommendations: [], conclusion: '', openItems: [], problems: [],
   };
 }
 
 const filled = (items: NumberedItem[]) => items.filter((i) => i.title.trim() || i.text.trim() || (i.photos?.length ?? 0) > 0);
 
-/** Felder, die im Bericht noch fehlen (werden im FSM-Text als [___] markiert) */
+/** gefüllte Probleme */
+export const problemsOf = (r: ServiceReport): ReportProblem[] =>
+  r.noProblem ? [] : (r.problems ?? []).filter((p) => p.problem.trim() || p.cause.trim() || p.solution.trim() || p.measures.trim() || (p.photos?.length ?? 0) > 0);
+
+/** Felder, die im Bericht noch fehlen (werden im FSM-Text als [___] markiert) – Pflichtfelder wie in der FSM-Checkliste */
 export function missingFields(r: ServiceReport): string[] {
+  const t = T(r.lang);
   const out: string[] = [];
   const req: [keyof ServiceReport, string][] = [
-    ['servicePeriod', 'Service period'], ['customer', 'Customer'], ['site', 'Site'], ['equipment', 'Equipment'],
-    ['projectNumber', 'Project number'], ['machineNumbers', 'Machine number(s)'], ['technicians', 'Service technician(s)'], ['assignmentType', 'Type of assignment'],
-    ['initialSituation', 'Initial situation and objective'], ['conclusion', 'Conclusion'],
+    ['servicePeriod', t.servicePeriod], ['customer', t.customer], ['site', t.site], ['equipment', t.equipment],
+    ['projectNumber', t.projectNo], ['machineNumbers', t.machineNos], ['technicians', t.technicians], ['assignmentType', t.assignment],
   ];
   for (const [k, label] of req) if (!String(r[k] ?? '').trim()) out.push(label);
-  if (filled(r.findings).length === 0) out.push('Findings');
-  filled(r.findings).forEach((f, i) => { if (!f.title.trim() || !f.text.trim()) out.push(`Finding ${i + 1} (title/text)`); });
-  filled(r.recommendations).forEach((f, i) => { if (!f.title.trim() || !f.text.trim()) out.push(`Recommendation ${i + 1} (title/text)`); });
+  const f = filled(r.findings);
+  if (f.length === 0) out.push(t.work);
+  f.forEach((x, i) => { if (!x.text.trim() && !x.title.trim()) out.push(`${t.work} ${i + 1}`); });
+  if (!r.noFurtherMeasures && filled(r.recommendations).length === 0) out.push(t.further);
+  if (!r.noProblem) {
+    const ps = problemsOf(r);
+    if (ps.length === 0) out.push(t.problem);
+    ps.forEach((x, i) => {
+      if (!x.problem.trim()) out.push(`${t.problem} ${i + 1}`);
+      if (!x.solution.trim() && !x.measures.trim()) out.push(`${t.problem} ${i + 1}: ${t.solution} / ${t.problemMeasures}`);
+    });
+  }
   return out;
+}
+
+export interface FsmField { label: string; text: string; check?: boolean; required?: boolean }
+export interface FsmSection { step: string; title: string; fields: FsmField[] }
+
+const joinItems = (items: NumberedItem[]) =>
+  items.map((x, i) => [`${i + 1}. ${x.title.trim()}`.trim(), x.text.trim()].filter((l) => l && l !== `${i + 1}.`).join('\n') || `${i + 1}. ${M}`).join('\n\n');
+
+/** Aufbau wie die FSM-Checkliste: jedes Feld einzeln zum Kopieren */
+export function fsmSections(r: ServiceReport): FsmSection[] {
+  const t = T(r.lang);
+  const f = filled(r.findings), rec = filled(r.recommendations);
+  const s1: FsmSection = { step: '1', title: t.step1, fields: [
+    { label: t.arrival, text: r.initialSituation.trim() },
+    { label: t.work, text: f.length ? joinItems(f) : M, required: true },
+    { label: t.noFurther, text: r.noFurtherMeasures ? t.yes : '', check: true },
+    ...(r.noFurtherMeasures ? [] : [{ label: t.further, text: rec.length ? joinItems(rec) : M, required: true }]),
+    { label: t.helpdesk, text: (r.helpdeskInfo ?? '').trim() },
+  ] };
+  const s11: FsmSection = { step: '1.1', title: t.step11, fields: [{ label: t.noProblem, text: r.noProblem ? t.yes : '', check: true }] };
+  if (!r.noProblem) {
+    const ps = problemsOf(r);
+    (ps.length ? ps : [{ problem: '', cause: '', solution: '', measures: '' }]).forEach((p, i) => {
+      const n = ps.length > 1 ? ` ${i + 1}` : '';
+      s11.fields.push(
+        { label: t.problem + n, text: v(p.problem), required: true },
+        { label: t.cause + n, text: p.cause.trim() },
+        { label: t.solution + n, text: p.solution.trim() || (p.measures.trim() ? '' : M) },
+        { label: t.problemMeasures + n, text: p.measures.trim() },
+      );
+    });
+  }
+  return [s1, s11];
 }
 
 /** Plain text für SAP FSM: keine Tabellen, keine Markdown-Zeichen, Überschriften in GROSSBUCHSTABEN */
 export function fsmText(r: ServiceReport): string {
+  const t = T(r.lang);
   const L: string[] = [];
-  L.push('SERVICE REPORT' + (r.topic.trim() ? ' - ' + r.topic.trim().toUpperCase() : ''), '');
-  L.push('1. GENERAL INFORMATION');
-  L.push(`Service period: ${v(r.servicePeriod)}`);
-  L.push(`Customer / site: ${v(r.customer)} / ${v(r.site)}`);
-  L.push(`Equipment: ${v(r.equipment)}`);
-  L.push(`Project number: ${v(r.projectNumber ?? '')}`);
-  L.push(`Machine number(s): ${v(r.machineNumbers)}`);
-  L.push(`Service technician(s): ${v(r.technicians)}`);
-  L.push(`Type of assignment: ${v(r.assignmentType)}`, '');
-  L.push('2. INITIAL SITUATION AND OBJECTIVE', v(r.initialSituation), '');
-  L.push('3. FINDINGS AND WORK CARRIED OUT');
-  const f = filled(r.findings);
-  if (f.length === 0) L.push(M);
-  f.forEach((x, i) => L.push(`3.${i + 1} ${v(x.title)}`, v(x.text), ''));
-  if (f.length) L.pop();
-  L.push('');
-  L.push('4. RECOMMENDATIONS');
-  const rec = filled(r.recommendations);
-  if (rec.length === 0) L.push('- None');
-  rec.forEach((x, i) => L.push(`4.${i + 1} ${v(x.title).toUpperCase()}`, v(x.text), ''));
-  if (rec.length) L.pop();
-  L.push('');
-  L.push('5. CONCLUSION AND OPEN ITEMS', v(r.conclusion));
+  L.push(t.report.toUpperCase() + (r.topic.trim() ? ' - ' + r.topic.trim().toUpperCase() : ''), '');
+  L.push(t.general.toUpperCase());
+  L.push(`${t.servicePeriod}: ${v(r.servicePeriod)}`);
+  L.push(`${t.customerSite}: ${v(r.customer)} / ${v(r.site)}`);
+  L.push(`${t.equipment}: ${v(r.equipment)}`);
+  L.push(`${t.projectNo}: ${v(r.projectNumber ?? '')}`);
+  L.push(`${t.machineNos}: ${v(r.machineNumbers)}`);
+  L.push(`${t.technicians}: ${v(r.technicians)}`);
+  L.push(`${t.assignment}: ${v(r.assignmentType)}`, '');
+  for (const sec of fsmSections(r)) {
+    L.push(`${sec.step} ${sec.title.toUpperCase()}`);
+    for (const fl of sec.fields) {
+      if (fl.check) { if (fl.text) L.push(`${fl.label}: ${fl.text}`); continue; }
+      if (!fl.text) continue;
+      L.push(`${fl.label}:`, fl.text, '');
+    }
+    if (L[L.length - 1] !== '') L.push('');
+  }
   const open = r.openItems.filter((o) => o.trim());
-  L.push('', 'Open items:');
-  if (open.length === 0) L.push('- None');
-  open.forEach((o) => L.push(`- ${o.trim()}`));
+  if (r.conclusion.trim() || open.length) {
+    L.push(t.conclusion.toUpperCase());
+    if (r.conclusion.trim()) L.push(r.conclusion.trim());
+    if (open.length) L.push('', `${t.openItems}:`, ...open.map((o) => `- ${o.trim()}`));
+  }
+  while (L[L.length - 1] === '') L.pop();
   return toPlainText(L.join('\n'));
 }
 
@@ -71,70 +117,89 @@ export interface Branding { companyName: string; logoDataUrl?: string }
 
 /** Kunden-Version als druckfertiges HTML (A4). Über „Drucken → Als PDF speichern“ wird daraus die PDF. */
 export function customerHtml(r: ServiceReport, b: Branding, summary = r.summary): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${fileName(r)}</title><style>${REPORT_CSS}</style></head><body>${reportPages(r, b, summary)}</body></html>`;
+  return `<!doctype html><html lang="${r.lang ?? 'en'}"><head><meta charset="utf-8"><title>${fileName(r)}</title><style>${REPORT_CSS}</style></head><body>${reportPages(r, b, summary)}</body></html>`;
 }
 
 export function fileName(r: ServiceReport, ext = ''): string {
   const clean = (x: string) => x.trim().replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '');
   const date = (r.departure || r.arrival) ? (r.departure || r.arrival)!.split('-').reverse().join('.') : new Date().toLocaleDateString('de-DE');
-  return ['Service_Report', clean(r.customer || 'Customer'), clean(r.site), date].filter(Boolean).join('_') + ext;
+  return [T(r.lang).fileReport.replace(/ /g, '_'), clean(r.customer || 'Customer'), clean(r.site), date].filter(Boolean).join('_') + ext;
 }
 
 /** Nur die Seiten (ohne <html>) – für Vorschau und Druck innerhalb der App */
 export function reportPages(r: ServiceReport, b: Branding, summary = r.summary): string {
+  const t = T(r.lang);
   const logo = (h: string, size: string) => b.logoDataUrl
     ? `<img src="${b.logoDataUrl}" alt="${esc(b.companyName)}" style="height:${h};width:auto;display:block">`
     : `<span class="logo" style="font-size:${size}">${esc(b.companyName || 'SERVICE')}</span>`;
   const dateLabel = v(r.servicePeriod);
   let page = 1;
-  const footer = () => `<div class="footer">${logo('4.6mm', '8.5pt')}<span>${esc(v(r.customer))} · Service Report ${esc(dateLabel)}</span><span>${++page}</span></div>`;
+  const footer = () => `<div class="footer">${logo('4.6mm', '8.5pt')}<span>${esc(v(r.customer))} · ${t.report} ${esc(dateLabel)}</span><span>${++page}</span></div>`;
   const shell = (inner: string) => `<section class="page"><div class="topstripe"></div><div class="content">${inner}</div>${footer()}</section>`;
-  const sec = (n: string, t: string) => `<div class="section"><span class="n">${n}</span><h2>${t}</h2></div>`;
+  const sec = (n: string, title: string) => `<div class="section"><span class="n">${n}</span><h2>${title}</h2></div>`;
 
   const cover = `<section class="page"><div class="cover-left">${logo('12mm', '15pt')}
-    <div class="kicker">Service Report</div><h1 class="cover-title">${esc(v(r.topic))}</h1>
+    <div class="kicker">${t.report}</div><h1 class="cover-title">${esc(v(r.topic))}</h1>
     <div class="cover-sub">${esc(v(r.assignmentType))}</div><div class="cover-bar"></div>
-    <div class="cover-foot">Confidential – prepared for ${esc(v(r.customer))}</div></div>
+    <div class="cover-foot">${t.confidential} ${esc(v(r.customer))}</div></div>
     <div class="cover-right"><div class="meta">
-    ${[['Customer', r.customer], ['Site', r.site], ['Project number', r.projectNumber ?? ''], ['Machine number', r.machineNumbers], ['Service date', r.servicePeriod], ['Service technician', r.technicians]]
+    ${[[t.customer, r.customer], [t.site, r.site], [t.projectNo, r.projectNumber ?? ''], [t.machineNo, r.machineNumbers], [t.serviceDate, r.servicePeriod], [t.technician, r.technicians]]
       .map(([k, x]) => `<div><span>${k}</span><b>${esc(v(x))}</b></div>`).join('')}
     </div></div></section>`;
 
+  let no = 0;
+  const N = () => pad2(++no);
   const sum = summary && (summary.problem || summary.cause || summary.result)
-    ? sec('01', 'Summary') + `<div class="grid3">${[['Problem', summary.problem], ['Cause', summary.cause], ['Result', summary.result]]
+    ? sec(N(), t.summary) + `<div class="grid3">${[[t.problem, summary.problem], [t.cause, summary.cause], [t.result, summary.result]]
       .map(([k, x]) => `<div class="card"><h3>${k}</h3>${paras(x)}</div>`).join('')}</div>` : '';
-  const n = (i: number) => String(i + (sum ? 1 : 0)).padStart(2, '0');
-  const info = [['Service period', r.servicePeriod], ['Customer', r.customer], ['Site', r.site], ['Equipment', r.equipment],
-    ['Project number', r.projectNumber ?? ''], ['Machine number(s)', r.machineNumbers], ['Service technician(s)', r.technicians], ['Type of assignment', r.assignmentType]]
+  const info = [[t.servicePeriod, r.servicePeriod], [t.customer, r.customer], [t.site, r.site], [t.equipment, r.equipment],
+    [t.projectNo, r.projectNumber ?? ''], [t.machineNos, r.machineNumbers], [t.technicians, r.technicians], [t.assignment, r.assignmentType]]
     .map(([k, x]) => `<tr><td>${k}</td><td>${esc(v(x))}</td></tr>`).join('');
-  const page2 = shell(sum + sec(n(1), 'General information') + `<div class="card"><table class="info">${info}</table></div>`
-    + sec(n(2), 'Initial situation and objective') + `<div class="card">${paras(r.initialSituation)}</div>`);
+  const page2 = shell(sum + sec(N(), t.general) + `<div class="card"><table class="info">${info}</table></div>`
+    + (r.initialSituation.trim() ? sec(N(), t.arrival) + `<div class="card">${paras(r.initialSituation)}</div>` : ''));
 
-  // Feststellungen: max. 3 pro Seite; mit Foto → Foto-Spalte wie in der Vorlage, weitere Fotos als Reihe darunter
-  const findingCard = (f: NumberedItem, num: number) => {
-    const photos = (f.photos ?? []).filter(Boolean);
-    const extra = photos.slice(1);
-    const body = `<div><h4>${esc(v(f.title))}</h4>${f.text.trim() ? paras(f.text) : ''}${extra.length ? `<div class="photo-row">${extra.map((p) => `<div class="photo sm"><img src="${p}" alt=""></div>`).join('')}</div>` : ''}</div>`;
-    return photos.length
-      ? `<div class="card finding"><span class="num">${pad2(num)}</span>${body}<div class="photo"><img src="${photos[0]}" alt=""></div></div>`
+  // Karte mit Nummer, Text und Fotos (Hauptfoto rechts, weitere als Reihe darunter)
+  const photoCard = (num: number, title: string, bodyHtml: string, photos: string[]) => {
+    const ph = photos.filter(Boolean);
+    const extra = ph.slice(1);
+    const body = `<div><h4>${esc(v(title))}</h4>${bodyHtml}${extra.length ? `<div class="photo-row">${extra.map((p) => `<div class="photo sm"><img src="${p}" alt=""></div>`).join('')}</div>` : ''}</div>`;
+    return ph.length
+      ? `<div class="card finding"><span class="num">${pad2(num)}</span>${body}<div class="photo"><img src="${ph[0]}" alt=""></div></div>`
       : `<div class="card finding" style="grid-template-columns:13mm 1fr"><span class="num">${pad2(num)}</span>${body}</div>`;
   };
-  const perPage = (f: NumberedItem[]) => (f.some((x) => (x.photos?.length ?? 0) > 1) ? 2 : 3);
-  const fl = filled(r.findings);
-  const groups: NumberedItem[][] = [];
-  for (let i = 0; i < fl.length;) { const n2 = perPage(fl.slice(i, i + 3)); groups.push(fl.slice(i, i + n2)); i += n2; }
-  let counter = 0;
-  const findings = groups.map((grp, gi) => shell(sec(n(3), 'Findings and work carried out' + (gi ? ' (cont.)' : ''))
-    + grp.map((f) => findingCard(f, ++counter)).join('')));
+  const paged = <X,>(list: X[], photosOf: (x: X) => string[] | undefined, title: string, render: (x: X, i: number) => string) => {
+    if (!list.length) return [] as string[];
+    const n0 = N();
+    const pages: string[] = [];
+    let counter = 0;
+    for (let i = 0; i < list.length;) {
+      const per = list.slice(i, i + 3).some((x) => (photosOf(x)?.length ?? 0) > 1) ? 2 : 3;
+      const grp = list.slice(i, i + per);
+      pages.push(shell(sec(n0, title + (i ? ' ' + t.cont : '')) + grp.map((x) => render(x, counter++)).join('')));
+      i += per;
+    }
+    return pages;
+  };
+  const work = paged(filled(r.findings), (x) => x.photos, t.work, (x, i) => photoCard(i + 1, x.title, x.text.trim() ? paras(x.text) : '', x.photos ?? []));
+  const ps = problemsOf(r);
+  const row = (k: string, x: string) => (x.trim() ? `<h3 style="margin-top:2.4mm">${k}</h3>${paras(x)}` : '');
+  const problems = r.noProblem
+    ? [shell(sec(N(), t.step11) + `<div class="card"><p>${t.noProblemText}</p></div>`)]
+    : paged(ps, (x) => x.photos, t.step11, (x, i) => photoCard(i + 1, x.problem, row(t.cause, x.cause) + row(t.solution, x.solution) + row(t.problemMeasures, x.measures), x.photos ?? []));
 
   const recs = filled(r.recommendations);
   const open = r.openItems.filter((o) => o.trim());
-  const last = shell((recs.length ? sec(n(4), 'Recommendations') + recs.map((x, i) => `<div class="card rec"><span class="num">${pad2(i + 1)}</span><div><h4>${esc(v(x.title))}</h4>${paras(x.text)}</div></div>`).join('') : '')
-    + sec(n(recs.length ? 5 : 4), 'Conclusion and open items')
-    + `<div class="card"><p><b>${esc(v(r.conclusion))}</b></p>${open.length ? `<h3 style="margin-top:4mm">Open items</h3><ul class="open">${open.map((o) => `<li>${esc(o)}</li>`).join('')}</ul>` : ''}
-    <div class="sign"><div>Service technician</div><div>Customer representative</div></div></div>`);
+  const further = r.noFurtherMeasures
+    ? sec(N(), t.further) + `<div class="card"><p>${t.noFurtherText}</p></div>`
+    : recs.length ? sec(N(), t.further) + recs.map((x, i) => `<div class="card rec"><span class="num">${pad2(i + 1)}</span><div><h4>${esc(v(x.title))}</h4>${x.text.trim() ? paras(x.text) : ''}</div></div>`).join('') : '';
+  const sign = `<div class="sign"><div>${t.signTech}</div><div>${t.signCustomer}</div></div>`;
+  // Unterschriften wie bisher in der letzten Karte (Abschluss), sonst in einer eigenen Karte
+  const concl = r.conclusion.trim() || open.length
+    ? sec(N(), t.conclusion) + `<div class="card">${r.conclusion.trim() ? `<p><b>${esc(r.conclusion.trim())}</b></p>` : ''}${open.length ? `<h3 style="margin-top:4mm">${t.openItems}</h3><ul class="open">${open.map((o) => `<li>${esc(o)}</li>`).join('')}</ul>` : ''}
+    ${sign}</div>` : `<div class="card">${sign}</div>`;
+  const last = shell(further + concl);
 
-  return `${cover}${page2}${findings.join('')}${last}`;
+  return `${cover}${page2}${work.join('')}${problems.join('')}${last}`;
 }
 
 export const REPORT_CSS = `@page { size: A4; margin: 0; }
