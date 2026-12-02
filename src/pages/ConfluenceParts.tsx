@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { useToast } from '../components';
+import { copyText, useToast } from '../components';
 import { Icon } from '../icons';
 import { saveSettings, useSettings } from '../db';
 import { uid } from '../lib/dates';
-import { machineQuery, normalizeBase, safeUrl, searchUrl } from '../lib/confluence';
+import { machineQuery, normalizeBase, queryUrl, safeUrl, searchUrl, validTemplate } from '../lib/confluence';
 
 const open = (url: string) => window.open(url, '_blank', 'noopener');
 
@@ -30,6 +30,38 @@ export function ConfluenceCard() {
           {s.confluenceLinks.map((l) => <li key={l.id}><a href={l.url} target="_blank" rel="noopener noreferrer">{l.title} ↗</a></li>)}
         </ul>
       )}
+    </section>
+  );
+}
+
+/** Startseite: OneDrive mit Suchleiste – mit Such-Link direkt, sonst Begriff kopieren und OneDrive öffnen */
+export function OneDriveCard() {
+  const s = useSettings();
+  const toast = useToast();
+  const [q, setQ] = useState('');
+  if (!s.oneDriveUrl) return null;
+  async function go(e: React.FormEvent) {
+    e.preventDefault();
+    if (!q.trim()) { open(s.oneDriveUrl); return; }
+    const direct = s.oneDriveQueryUrl ? queryUrl(s.oneDriveQueryUrl, q) : null;
+    const copying = copyText(q.trim()); // vor dem Öffnen starten (Safari)
+    open(direct ?? s.oneDriveUrl);
+    const copied = await copying;
+    if (direct) toast('OneDrive: Suche gestartet');
+    else toast(copied ? `„${q.trim()}“ kopiert – in OneDrive ins Suchfeld einfügen` : 'OneDrive geöffnet – Begriff bitte dort eintippen');
+  }
+  return (
+    <section className="card kb kb-od">
+      <div className="kb-head">
+        <span className="kb-ico"><Icon name="cloud" size={20} /></span>
+        <div><h2>OneDrive</h2><small>Meine Dateien</small></div>
+        <a className="btn small" href={s.oneDriveUrl} target="_blank" rel="noopener noreferrer">Öffnen ↗</a>
+      </div>
+      <form className="kb-search" onSubmit={go}>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Datei suchen, z. B. Abnahmeprotokoll" aria-label="In OneDrive suchen" enterKeyHint="search" />
+        <button className="btn primary">Suchen</button>
+      </form>
+      {!s.oneDriveQueryUrl && <p className="kb-hint">„Suchen“ kopiert den Begriff und öffnet dein OneDrive – dort ins Suchfeld oben einfügen.</p>}
     </section>
   );
 }
@@ -100,7 +132,7 @@ export function OneDriveSettingsCard() {
   return (
     <section className="card">
       <h2>Microsoft OneDrive</h2>
-      <p className="muted small">Button „OneDrive“ im Schnellzugriff der Startseite. Anmeldung wie gewohnt mit dem Firmenkonto (Microsoft 365). Auf dem Handy öffnet sich die OneDrive-App, wenn sie installiert ist.</p>
+      <p className="muted small">Kachel „OneDrive“ mit Suchleiste auf der Startseite. Anmeldung wie gewohnt mit dem Firmenkonto (Microsoft 365). Auf dem Handy öffnet sich die OneDrive-App, wenn sie installiert ist.</p>
       <div className="form">
         <label className="field wide"><span>OneDrive-Adresse</span>
           <div className="row">
@@ -112,8 +144,9 @@ export function OneDriveSettingsCard() {
               setUrl(u); void saveSettings({ oneDriveUrl: u }); toast('OneDrive-Adresse gespeichert');
             }}>Speichern</button>
           </div>
-          <small>Standard: Microsoft 365 OneDrive. Leer lassen blendet den Button aus.</small>
+          <small>Standard: Microsoft 365 OneDrive. Leer lassen blendet die Kachel aus.</small>
         </label>
+        <OneDriveQueryField />
       </div>
     </section>
   );
@@ -152,5 +185,24 @@ export function SimSettingsCard() {
         </label>
       </div>
     </section>
+  );
+}
+
+function OneDriveQueryField() {
+  const s = useSettings();
+  const toast = useToast();
+  const [tpl, setTpl] = useState(s.oneDriveQueryUrl);
+  return (
+    <label className="field wide"><span>Such-Link (optional)</span>
+      <div className="row">
+        <input className="grow" value={tpl} onChange={(e) => setTpl(e.target.value)} placeholder="https://…/search?q={q}" inputMode="url" />
+        <button className="btn" onClick={() => {
+          if (!tpl.trim()) { void saveSettings({ oneDriveQueryUrl: '' }); toast('Such-Link entfernt'); return; }
+          if (!validTemplate(tpl.trim())) { toast('https-Adresse mit {q} an der Stelle des Suchbegriffs eingeben'); return; }
+          void saveSettings({ oneDriveQueryUrl: tpl.trim() }); toast('Such-Link gespeichert');
+        }}>Speichern</button>
+      </div>
+      <small>Wenn eingetragen, startet die Suche direkt. {'{q}'} steht für den Suchbegriff.</small>
+    </label>
   );
 }

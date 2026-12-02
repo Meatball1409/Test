@@ -4,7 +4,7 @@ import { MM_STATUS } from './MilesCard';
 import { navigate } from '../App';
 import { Icon } from '../icons';
 import { FsmActivitiesCard } from './FsmParts';
-import { ConfluenceCard } from './ConfluenceParts';
+import { ConfluenceCard, OneDriveCard } from './ConfluenceParts';
 import { DocSearchCard, MsbSearchCard, MuKnowsSearchCard } from './ToolLinks';
 import { db, useSettings } from '../db';
 import { addDays, formatDateDE, isoWeek, todayISO, weekday, weekdayShort } from '../lib/dates';
@@ -68,25 +68,13 @@ export default function Home() {
       <div className="grid2 kb-pair">
         <ConfluenceCard />
         <MuKnowsSearchCard />
+        <OneDriveCard />
         <MsbSearchCard />
         <DocSearchCard />
       </div>
 
-      <div className="grid2">
-        <section className="card">
-          <div className="card-head"><h2>Nächste 14 Tage</h2><button className="btn ghost" onClick={() => navigate('kalender')}>Kalender <Icon name="arrow" size={16} /></button></div>
-          {events.length === 0 ? <p className="muted">Keine Termine.</p> : (
-            <ul className="list">
-              {events.map((e) => (
-                <li key={e.id} onClick={() => navigate('kalender', e.startDate)}>
-                  <span className="dot" style={{ background: EVENT_TYPES[e.type].color }} />
-                  <div><b>{e.title}</b><small>{formatDateDE(e.startDate)}{e.endDate !== e.startDate ? ` – ${formatDateDE(e.endDate)}` : ''}{e.startTime ? ` · ${e.startTime}` : ''}{e.location ? ` · ${e.location}` : ''}</small></div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-        <section className="card">
+      <div className="home-row">
+        <section className="card home-quick">
           <div className="card-head"><h2>Schnellzugriff</h2></div>
           <div className="quick">
             <button className="tile" onClick={() => navigate('berichte', 'neu')}><Icon name="report" size={22} /><b>Servicebericht</b><small>neu anlegen</small></button>
@@ -97,8 +85,8 @@ export default function Home() {
               ? <a className="tile" href={s.confluenceUrl} target="_blank" rel="noopener noreferrer"><Icon name="book" size={22} /><b>Confluence</b><small>Wissen öffnen ↗</small></a>
               : <button className="tile" onClick={() => navigate('einstellungen', 'confluence')}><Icon name="book" size={22} /><b>Confluence</b><small>Adresse einrichten</small></button>}
             <a className="tile" href={s.mmUrl || 'https://www.miles-and-more.com'} target="_blank" rel="noopener noreferrer"><Icon name="card" size={22} /><b>Miles &amp; More</b><small>{s.mmStatus !== 'member' ? MM_STATUS[s.mmStatus] : 'App öffnen'} ↗</small></a>
-            {s.simUrl && <a className="tile" href={s.simUrl} target="_blank" rel="noopener noreferrer" title="Nur im Firmennetz (Multivac-Laptop, Firmen-WLAN oder VPN)"><Icon name="chip" size={22} /><b>Simulation</b><small>Jenkins · Firmennetz ↗</small></a>}
-            {s.oneDriveUrl && <a className="tile" href={s.oneDriveUrl} target="_blank" rel="noopener noreferrer"><Icon name="cloud" size={22} /><b>OneDrive</b><small>Dateien öffnen ↗</small></a>}
+            <button className="tile" onClick={() => navigate('dokumente')}><Icon name="card" size={22} /><b>Reisedokumente</b><small>Pass & Visa</small></button>
+            {s.simUrl && <a className="tile" href={s.simUrl} target="_blank" rel="noopener noreferrer" title="Nur im Firmennetz (Multivac-Laptop, Firmen-WLAN oder VPN)"><Icon name="chip" size={22} /><b>Simulation</b><small>Jenkins ↗</small></a>}
           </div>
           {trips.length > 0 && <><h3>Anstehende Reisen</h3><ul className="list">
             {trips.map((t) => <li key={t.id} onClick={() => navigate('reisen', t.id)}><span className="dot" style={{ background: EVENT_TYPES.reise.color }} /><div><b>{t.title || t.destination}</b><small>{formatDateDE(t.departure.slice(0, 10))} · {t.destination}</small></div></li>)}
@@ -106,6 +94,20 @@ export default function Home() {
           {reports.length > 0 && <><h3>Zuletzt bearbeitete Berichte</h3><ul className="list">
             {reports.map((r) => <li key={r.id} onClick={() => navigate('berichte', r.id)}><span className="dot" style={{ background: EVENT_TYPES.einsatz.color }} /><div><b>{r.topic || 'Ohne Titel'}</b><small>{r.customer} {r.site}</small></div></li>)}
           </ul></>}
+        </section>
+        <section className="card home-cal">
+          <div className="card-head"><h2>Nächste 14 Tage</h2><button className="btn ghost small" onClick={() => navigate('kalender')}>Kalender <Icon name="arrow" size={16} /></button></div>
+          {events.length === 0 ? <p className="muted">Keine Termine.</p> : (
+            <ul className="list">
+              {events.slice(0, 5).map((e) => (
+                <li key={e.id} onClick={() => navigate('kalender', e.startDate)}>
+                  <span className="dot" style={{ background: EVENT_TYPES[e.type].color }} />
+                  <div><b>{e.title}</b><small>{formatDateDE(e.startDate)}{e.endDate !== e.startDate ? ` – ${formatDateDE(e.endDate)}` : ''}{e.startTime ? ` · ${e.startTime}` : ''}{e.location ? ` · ${e.location}` : ''}</small></div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {events.length > 5 && <button className="link small" onClick={() => navigate('kalender')}>+ {events.length - 5} weitere im Kalender</button>}
         </section>
       </div>
     </>
