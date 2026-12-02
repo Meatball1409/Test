@@ -678,3 +678,23 @@ section.card[id="urlaub"] { scroll-margin-top: 80px; }
 .kb-msb .kb-search input { border-radius: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92rem; }
 .kb-msb .kb-search input::placeholder { font-family: 'Inter Variable', Inter, system-ui, sans-serif; }
 .kb-msb .kb-hint { color: var(--muted); }
+
+/* OneDrive: helles Himmelblau */
+.kb-od .kb-ico { background: linear-gradient(135deg, #DDEEFB, #BFDDF6); color: #0F6CBD; }
+@media (prefers-color-scheme: dark) { .kb-od .kb-ico { background: linear-gradient(135deg, #17345A, #1F4D80); color: #8EC1EA; } }
+.kb-od .kb-search input { border-radius: 999px; padding-left: 1rem; }
+.kb-od .kb-search .btn { border-radius: 999px; }
+.kb-od .kb-hint { color: var(--muted); }
+/* Dokumente unten über die ganze Breite */
+@media (min-width: 1000px) { .kb-pair > .kb-doc:last-child { grid-column: 1 / -1; } }
+
+/* Startseite: Schnellzugriff breit, Kalender schmal daneben */
+.home-row { display: grid; gap: 0 1rem; }
+.home-row > * { min-width: 0; }
+@media (min-width: 1000px) {
+  .home-row { grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); align-items: start; }
+  .home-quick .quick { grid-template-columns: repeat(4, 1fr); }
+}
+.home-cal .list li { padding-top: .45rem; padding-bottom: .45rem; }
+.home-cal .list small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-cal .link { background: none; border: 0; padding: .4rem 0 0; color: var(--accent); cursor: pointer; font: inherit; }
