@@ -96,6 +96,8 @@ export interface Settings {
   confluenceLinks: { id: string; title: string; url: string }[];
   /** Microsoft OneDrive (Link) */
   oneDriveUrl: string;
+  /** Jenkins: Maschinen-Simulation (Simu-Archiv erstellen) – nur im Firmennetz */
+  simUrl: string;
   /** MuKnows (hausinterne KI zur Dokumentensuche): Startadresse und optional Frage-Link mit {q} */
   muknowsUrl: string;
   muknowsQueryUrl: string;
@@ -153,6 +155,7 @@ export const DEFAULT_SETTINGS: Settings = {
   confluenceUrl: import.meta.env.VITE_CONFLUENCE_URL || 'https://multivac.atlassian.net/wiki',
   confluenceLinks: [],
   oneDriveUrl: import.meta.env.VITE_ONEDRIVE_URL || 'https://www.office.com/launch/onedrive',
+  simUrl: import.meta.env.VITE_SIM_URL || 'http://muwo-syn-buildm:8080/blue/organizations/jenkins/tools%2FCreateSimuArchive/activity/',
   muknowsUrl: import.meta.env.VITE_MUKNOWS_URL || 'https://muknows.services.multivac.com',
   muknowsQueryUrl: import.meta.env.VITE_MUKNOWS_QUERY_URL || '',
   msbUrl: import.meta.env.VITE_MSB_URL || 'https://machinesoftwareboard.prod.dig.mucloud.digital',
