@@ -689,10 +689,8 @@ section.card[id="urlaub"] { scroll-margin-top: 80px; }
 /* Startseite: Schnellzugriff breit, Kalender schmal daneben */
 .home-row { display: grid; gap: 0 1rem; }
 .home-row > * { min-width: 0; }
-@media (min-width: 1000px) {
-  .home-row { grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); align-items: start; }
-  .home-quick .quick { grid-template-columns: repeat(4, 1fr); }
-}
+/* Schnellzugriff sitzt im Kachel-Raster neben „Dokumente“ */
+.kb-pair > .home-quick .quick { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
 .home-cal .list li { padding-top: .45rem; padding-bottom: .45rem; }
 .home-cal .list small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-cal .link { background: none; border: 0; padding: .4rem 0 0; color: var(--accent); cursor: pointer; font: inherit; }
