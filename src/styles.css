@@ -721,18 +721,21 @@ section.card[id="urlaub"] { scroll-margin-top: 80px; }
 .card-head .row { gap: .4rem; align-items: center; }
 
 /* Dokumente kompakt (so hoch wie MuKnows) */
-.kb-doc .kb-kind { flex: 0 0 auto; width: auto; max-width: 9.5rem; padding-right: 1.6rem; font-weight: 600; font-size: .88rem; }
+.kb-doc .kb-kind { width: auto; padding-right: 1.6rem; font-weight: 600; font-size: .9rem; }
 .kb-foot { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; }
 .kb-doc .kb-arch { margin: 0; }
-@media (max-width: 480px) { .kb-doc .kb-search { flex-wrap: wrap; } .kb-doc .kb-kind { max-width: none; flex: 1 1 100%; } }
 .home-reports .list small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-reports > .btn { margin-top: .6rem; display: inline-flex; align-items: center; gap: .3rem; }
-.kb-pair > .kb-doc { align-self: start; }
 .home-cal .list li { padding-top: .3rem; padding-bottom: .3rem; }
-.kb-pair > .kb-doc { min-height: 186px; }
 .kb-doc .kb-foot { margin-top: auto; }
 /* Kalender kompakt: Titel und Datum in einer Zeile */
 .home-cal .list li > div { display: flex; flex-direction: row; align-items: baseline; gap: .6rem; min-width: 0; flex: 1; }
 .home-cal .list li > div b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-cal .list li > div small { flex: none; display: inline; }
 .home-cal .card-head { margin-bottom: .2rem; }
+
+/* Dokumente: Auswahl oben, Suchleiste darunter in voller Breite */
+.kb-kind-row { display: flex; align-items: center; gap: .6rem; font-size: .85rem; color: var(--muted); }
+.kb-kind-row .kb-kind { flex: 1 1 auto; max-width: 16rem; }
+.kb-doc .kb-search input { min-width: 0; }
+@media (max-width: 480px) { .kb-kind-row .kb-kind { max-width: none; } }

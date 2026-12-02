@@ -163,10 +163,12 @@ export function DocSearchCard() {
         <div><h2>Dokumente</h2><small>Schaltpläne & 3D-Zeichnungen</small></div>
         <a className="btn small" href={base} {...ext}>Öffnen ↗</a>
       </div>
-      <form className="kb-search" onSubmit={go}>
-        <select className="kb-kind" value={kind} onChange={(e) => setKind(e.target.value as PdmKind)} aria-label="Suchen nach" title={k.hint}>
+      <label className="kb-kind-row"><span>Suchen nach</span>
+        <select className="kb-kind" value={kind} onChange={(e) => setKind(e.target.value as PdmKind)} title={k.hint}>
           {DOC_KINDS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
         </select>
+      </label>
+      <form className="kb-search" onSubmit={go}>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={k.ph} aria-label={`Dokumente: ${k.label}`} enterKeyHint="search" />
         {kind === 'artikel' && !multi && <input className="kb-ver" value={version} onChange={(e) => setVersion(e.target.value)} placeholder="Version" aria-label="Version (optional)" />}
         <button className="btn primary">{multi ? 'ZIP laden' : 'Suchen'}</button>
