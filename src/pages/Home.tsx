@@ -71,9 +71,6 @@ export default function Home() {
         <OneDriveCard />
         <MsbSearchCard />
         <DocSearchCard />
-      </div>
-
-      <div className="home-row">
         <section className="card home-quick">
           <QuickAccess />
           {trips.length > 0 && <><h3>Anstehende Reisen</h3><ul className="list">
@@ -98,6 +95,7 @@ export default function Home() {
           {events.length > 5 && <button className="link small" onClick={() => navigate('kalender')}>+ {events.length - 5} weitere im Kalender</button>}
         </section>
       </div>
+
     </>
   );
 }
