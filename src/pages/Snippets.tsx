@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { ReportTabs } from './Reports';
 import { useState } from 'react';
 import { CopyButton, download, Empty, Field, Modal, PageHeader, pickFile, useToast } from '../components';
 import { db, exportSnippets, importAll } from '../db';
@@ -30,12 +31,13 @@ export default function Snippets() {
 
   return (
     <>
-      <PageHeader title="FSM-Textbausteine" sub="Vorlage wählen → Platzhalter ausfüllen → kopieren → im FSM einfügen"
+      <PageHeader title="FSM-Textvorlagen" sub="Vorlage wählen → Platzhalter ausfüllen → kopieren → im FSM einfügen"
         actions={<>
           <button className="btn" onClick={importShared}>Import</button>
           <button className="btn" onClick={async () => download('techdesk-vorlagen.json', await exportSnippets(), 'application/json')}>Mit Kollegen teilen</button>
           <button className="btn primary" onClick={() => setEdit({ id: uid(), title: '', category: cat || 'Allgemein', lang: 'en', body: '' })}>+ Vorlage</button>
         </>} />
+      <ReportTabs active="texte" />
 
       <div className="split">
         <div>
