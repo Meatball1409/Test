@@ -773,3 +773,14 @@ section.card[id="urlaub"] { scroll-margin-top: 80px; }
 @media (prefers-color-scheme: dark) { .safety-q { color: #FF8A8A; } }
 .safety-seg { margin-bottom: .8rem; }
 .safety-seg button { min-width: 5rem; }
+
+/* Microsoft Copilot: eigener Verlauf (Violett → Blau → Türkis) */
+.kb-cop { position: relative; overflow: hidden; }
+.kb-cop::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, #7B5BE6, #2F7FE0, #18B5A8); }
+.kb-cop .kb-ico { background: linear-gradient(135deg, #7B5BE6, #2F7FE0 55%, #18B5A8); color: #fff; box-shadow: 0 4px 14px #2F7FE044; }
+.kb-cop .kb-search input { border-radius: 14px; border-color: color-mix(in srgb, #7B5BE6 35%, var(--line)); }
+.kb-cop .kb-search .btn { background: linear-gradient(135deg, #7B5BE6, #2F7FE0); border-color: transparent; color: #fff; border-radius: 14px; font-weight: 700; }
+.kb-cop .kb-hint { color: var(--muted); }
+/* Schnellzugriff unten über die ganze Breite */
+@media (min-width: 1000px) { .kb-pair > .home-quick { grid-column: 1 / -1; } }
+.kb-pair > .home-quick .quick { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }

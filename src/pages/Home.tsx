@@ -5,7 +5,7 @@ import { navigate } from '../App';
 import { Icon } from '../icons';
 import { FsmActivitiesCard } from './FsmParts';
 import { ConfluenceCard, OneDriveCard } from './ConfluenceParts';
-import { DocSearchCard, MsbSearchCard, MuKnowsSearchCard } from './ToolLinks';
+import { CopilotSearchCard, DocSearchCard, MsbSearchCard, MuKnowsSearchCard } from './ToolLinks';
 import { db, useSettings } from '../db';
 import { addDays, formatDateDE, isoWeek, todayISO, weekday, weekdayShort } from '../lib/dates';
 import { holidayName } from '../lib/holidays';
@@ -68,6 +68,7 @@ export default function Home() {
       <div className="grid2 kb-pair">
         <ConfluenceCard />
         <MuKnowsSearchCard />
+        <CopilotSearchCard />
         <OneDriveCard />
         <MsbSearchCard />
         <DocSearchCard />
@@ -84,12 +85,6 @@ export default function Home() {
             </ul>
           )}
         </section>
-        <section className="card home-quick">
-          <QuickAccess />
-          {trips.length > 0 && <><h3>Anstehende Reisen</h3><ul className="list">
-            {trips.map((t) => <li key={t.id} onClick={() => navigate('reisen', t.id)}><span className="dot" style={{ background: EVENT_TYPES.reise.color }} /><div><b>{t.title || t.destination}</b><small>{formatDateDE(t.departure.slice(0, 10))} · {t.destination}</small></div></li>)}
-          </ul></>}
-        </section>
         <section className="card home-reports">
           <div className="card-head"><h2>Zuletzt bearbeitet</h2><button className="btn ghost small" onClick={() => navigate('berichte')}>Berichte <Icon name="arrow" size={16} /></button></div>
           {reports.length === 0 ? <p className="muted">Noch keine Serviceberichte.</p> : (
@@ -98,6 +93,12 @@ export default function Home() {
             </ul>
           )}
           <button className="btn small" onClick={() => navigate('berichte', 'neu')}><Icon name="plus" size={15} /> Neuer Bericht</button>
+        </section>
+        <section className="card home-quick">
+          <QuickAccess />
+          {trips.length > 0 && <><h3>Anstehende Reisen</h3><ul className="list">
+            {trips.map((t) => <li key={t.id} onClick={() => navigate('reisen', t.id)}><span className="dot" style={{ background: EVENT_TYPES.reise.color }} /><div><b>{t.title || t.destination}</b><small>{formatDateDE(t.departure.slice(0, 10))} · {t.destination}</small></div></li>)}
+          </ul></>}
         </section>
       </div>
 

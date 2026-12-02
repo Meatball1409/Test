@@ -4,10 +4,10 @@ export type QuickTile =
   | { id: string; kind: 'builtin'; key: BuiltinKey }
   | { id: string; kind: 'link'; title: string; sub?: string; url: string; icon: QuickIcon };
 
-export type BuiltinKey = 'bericht' | 'fsmtext' | 'reise' | 'zeit' | 'confluence' | 'milesmore' | 'dokumente' | 'simulation'
+export type BuiltinKey = 'copilot' | 'bericht' | 'fsmtext' | 'reise' | 'zeit' | 'confluence' | 'milesmore' | 'dokumente' | 'simulation'
   | 'onedrive' | 'kalender' | 'reisekosten' | 'visa' | 'muknows' | 'msb';
 
-export interface BuiltinDef { title: string; sub: string; icon: QuickIcon; route?: [string, string?]; urlKey?: 'confluenceUrl' | 'mmUrl' | 'simUrl' | 'oneDriveUrl' | 'muknowsUrl' | 'msbUrl' }
+export interface BuiltinDef { title: string; sub: string; icon: QuickIcon; route?: [string, string?]; urlKey?: 'confluenceUrl' | 'mmUrl' | 'simUrl' | 'oneDriveUrl' | 'muknowsUrl' | 'msbUrl' | 'copilotUrl' }
 export const BUILTINS: Record<BuiltinKey, BuiltinDef> = {
   bericht: { title: 'Servicebericht', sub: 'neu anlegen', icon: 'report', route: ['berichte', 'neu'] },
   fsmtext: { title: 'FSM-Text', sub: 'kopieren & einfügen', icon: 'copy', route: ['texte'] },
@@ -23,6 +23,7 @@ export const BUILTINS: Record<BuiltinKey, BuiltinDef> = {
   visa: { title: 'Visa-Kompass', sub: 'Einreise prüfen', icon: 'globe', route: ['visa'] },
   muknows: { title: 'MuKnows', sub: 'KI-Suche öffnen', icon: 'spark', urlKey: 'muknowsUrl' },
   msb: { title: 'Software Board', sub: 'Maschinensoftware', icon: 'chip', urlKey: 'msbUrl' },
+  copilot: { title: 'Copilot', sub: 'Microsoft KI', icon: 'spark', urlKey: 'copilotUrl' },
 };
 
 export const DEFAULT_QUICK: BuiltinKey[] = ['bericht', 'fsmtext', 'reise', 'zeit', 'confluence', 'milesmore', 'dokumente', 'simulation'];

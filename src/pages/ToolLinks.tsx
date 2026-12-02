@@ -11,8 +11,8 @@ import type { Settings } from '../lib/types';
 import { msbLink } from '../lib/msb';
 import { pdmLink, PDM_FORMATS, splitNumbers, type PdmFormat, type PdmKind } from '../lib/pdm';
 
-type Key = 'muknowsUrl' | 'pdmUrl' | 'msbUrl';
-type QKey = 'muknowsQueryUrl' | 'pdmQueryUrl' | 'msbQueryUrl';
+type Key = 'muknowsUrl' | 'pdmUrl' | 'msbUrl' | 'copilotUrl';
+type QKey = 'muknowsQueryUrl' | 'pdmQueryUrl' | 'msbQueryUrl' | 'copilotQueryUrl';
 export interface ToolDef {
   id: string; title: string; icon: 'spark' | 'folder' | 'chip'; urlKey: Key; queryKey: QKey;
   tileSub: string; intro: string; urlPlaceholder: string; queryPlaceholder: string;
@@ -51,7 +51,13 @@ export const MSB: ToolDef = {
   ctxQuery: (_n, s) => (s ?? '').split(/[,;\s]+/).find(Boolean) ?? '',
   link: msbLink,
 };
-export const TOOLS = [MUKNOWS, MSB, PDM];
+export const COPILOT: ToolDef = {
+  id: 'copilot', title: 'Microsoft Copilot', icon: 'spark', urlKey: 'copilotUrl', queryKey: 'copilotQueryUrl',
+  tileSub: 'Microsoft KI', intro: 'Microsoft 365 Copilot – als Verlinkung. Anmeldung wie gewohnt mit dem Firmenkonto, TechDesk speichert keine Zugangsdaten. Firmendaten bleiben im Microsoft-365-Konto der Firma.',
+  urlPlaceholder: 'https://m365.cloud.microsoft/chat', queryPlaceholder: 'https://m365.cloud.microsoft/chat/?q={q}',
+  ask: 'Fragen', askPlaceholder: 'Frage an Copilot', ctx: 'Copilot', where: 'in Copilot', ctxQuery: () => '',
+};
+export const TOOLS = [MUKNOWS, COPILOT, MSB, PDM];
 
 /** Suche starten: mit Such-Link direkt, sonst Begriff kopieren und Seite öffnen (beides direkt beim Tippen, wegen Safari) */
 export async function runSearch(d: ToolDef, s: Settings, q: string, toast: (m: string) => void) {
@@ -124,6 +130,29 @@ export function MsbSearchCard() {
         <button className="btn primary">Suchen</button>
       </form>
       <p className="kb-hint">Maschinennummer öffnet direkt die Maschinen-Seite. Anderen Suchtext kopiert TechDesk und öffnet das Board – dort einfügen.</p>
+    </section>
+  );
+}
+
+/** Startseite: Microsoft Copilot – mit Frage-Link direkt, sonst Frage kopieren und Copilot öffnen */
+export function CopilotSearchCard() {
+  const s = useSettings();
+  const toast = useToast();
+  const [q, setQ] = useState('');
+  const d = COPILOT;
+  if (!s[d.urlKey]) return null;
+  return (
+    <section className="card kb kb-cop">
+      <div className="kb-head">
+        <span className="kb-ico"><Icon name="spark" size={20} /></span>
+        <div><h2>Copilot</h2><small>Microsoft KI</small></div>
+        <a className="btn small" href={s[d.urlKey]} {...ext}>Öffnen ↗</a>
+      </div>
+      <form className="kb-search" onSubmit={(e) => { e.preventDefault(); void runSearch(d, s, q, toast); }}>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Frag Copilot, z. B. Mail an Kunden formulieren" aria-label="Copilot fragen" enterKeyHint="send" />
+        <button className="btn">Fragen</button>
+      </form>
+      {!s[d.queryKey] && <p className="kb-hint">„Fragen“ kopiert deine Frage und öffnet Copilot – dort ins Eingabefeld einfügen (PC: Strg+V · Handy: ins Feld tippen → Einsetzen).</p>}
     </section>
   );
 }

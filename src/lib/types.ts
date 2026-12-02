@@ -107,6 +107,9 @@ export interface Settings {
   muknowsQueryUrl: string;
   /** Machine Software Board */
   msbUrl: string;
+  /** Microsoft Copilot (Firmen-KI) */
+  copilotUrl: string;
+  copilotQueryUrl: string;
   msbQueryUrl: string;
   /** Dokumenten-Download-Portal (Schaltpläne, 3D-Zeichnungen; nur im Firmennetz): Adresse und optional Such-Link mit {q} */
   pdmUrl: string;
@@ -165,6 +168,8 @@ export const DEFAULT_SETTINGS: Settings = {
   muknowsUrl: import.meta.env.VITE_MUKNOWS_URL || 'https://muknows.services.multivac.com',
   muknowsQueryUrl: import.meta.env.VITE_MUKNOWS_QUERY_URL || '',
   msbUrl: import.meta.env.VITE_MSB_URL || 'https://machinesoftwareboard.prod.dig.mucloud.digital',
+  copilotUrl: import.meta.env.VITE_COPILOT_URL || 'https://m365.cloud.microsoft/chat',
+  copilotQueryUrl: import.meta.env.VITE_COPILOT_QUERY_URL || '',
   msbQueryUrl: import.meta.env.VITE_MSB_QUERY_URL || '',
   pdmUrl: import.meta.env.VITE_PDM_URL || 'https://mu-pdmweb/DocumentDownloadPortal',
   pdmQueryUrl: import.meta.env.VITE_PDM_QUERY_URL || '',
