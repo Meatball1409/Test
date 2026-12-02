@@ -33,6 +33,7 @@ export default function Reports() {
     <>
       <PageHeader title="Serviceberichte" sub="Neuer Bericht → Kopf mit Kunde, Maschine, Zeitraum → Texte und Fotos ergänzen → als PDF, PowerPoint oder FSM-Text exportieren"
         actions={<button className="btn primary" onClick={() => setCreating(true)}>+ Neuer Bericht</button>} />
+      <ReportTabs active="berichte" />
       <input className="search" placeholder="Suchen (Kunde, Maschine, Thema) …" value={q} onChange={(e) => setQ(e.target.value)} />
       {list.length === 0 ? <Empty>Noch keine Berichte. Tippe auf „+ Neuer Bericht“.</Empty> : (
         <div className="cards">
@@ -196,7 +197,7 @@ function ReportEditor({ id }: { id: string }) {
       )}
       <div className="row">
         {list === 'findings' && <button className="btn small" onClick={() => addPhotos(i)}>📷 Foto</button>}
-        <button className="btn ghost small" onClick={() => setSnippetFor({ list, i })}>❝ Textbaustein</button>
+        <button className="btn ghost small" onClick={() => setSnippetFor({ list, i })}>❝ Textvorlage</button>
       </div>
     </div>
   ));
@@ -364,7 +365,7 @@ function SnippetPicker({ onClose, onPick }: { onClose: () => void; onPick: (t: s
   const [vals, setVals] = useState<Record<string, string>>({});
   const sn = snippets.find((x) => x.id === sel);
   return (
-    <Modal title="Textbaustein einfügen" onClose={onClose} footer={sn && <><span className="spacer" /><button className="btn primary" onClick={() => onPick(fillTemplate(sn.body, vals))}>Einfügen</button></>}>
+    <Modal title="FSM-Textvorlage einfügen" onClose={onClose} footer={sn && <><span className="spacer" /><button className="btn primary" onClick={() => onPick(fillTemplate(sn.body, vals))}>Einfügen</button></>}>
       {!sn ? <ul className="list">{snippets.map((x) => <li key={x.id} onClick={() => { setSel(x.id); setVals({}); }}><div><b>{x.title}</b><small>{x.category} · {x.lang.toUpperCase()}</small></div></li>)}</ul> : (
         <div className="form">
           {placeholders(sn.body).map((p) => <Field key={p.name} label={p.name}><input placeholder={p.def} value={vals[p.name] ?? ''} onChange={(e) => setVals({ ...vals, [p.name]: e.target.value })} /></Field>)}
@@ -395,6 +396,16 @@ function FsmFields({ r }: { r: ServiceReport }) {
         </div>
       ))}
       <p className="muted small">{t.general}, {t.step1} und {t.step11} zusammen: „FSM-Text kopieren“ oben.</p>
+    </div>
+  );
+}
+
+/** Reiter Serviceberichte | FSM-Textvorlagen (am Handy der Weg zu den Vorlagen) */
+export function ReportTabs({ active }: { active: 'berichte' | 'texte' }) {
+  return (
+    <div className="travel-tabs" role="tablist" aria-label="Berichte">
+      <a role="tab" aria-selected={active === 'berichte'} className={active === 'berichte' ? 'on' : ''} href="#/berichte"><span className="tt-full">Serviceberichte</span><span className="tt-short">Berichte</span></a>
+      <a role="tab" aria-selected={active === 'texte'} className={active === 'texte' ? 'on' : ''} href="#/texte"><span className="tt-full">FSM-Textvorlagen</span><span className="tt-short">Textvorlagen</span></a>
     </div>
   );
 }

@@ -10,7 +10,7 @@ export type BuiltinKey = 'copilot' | 'bericht' | 'fsmtext' | 'reise' | 'zeit' | 
 export interface BuiltinDef { title: string; sub: string; icon: QuickIcon; route?: [string, string?]; urlKey?: 'confluenceUrl' | 'mmUrl' | 'simUrl' | 'oneDriveUrl' | 'muknowsUrl' | 'msbUrl' | 'copilotUrl' }
 export const BUILTINS: Record<BuiltinKey, BuiltinDef> = {
   bericht: { title: 'Servicebericht', sub: 'neu anlegen', icon: 'report', route: ['berichte', 'neu'] },
-  fsmtext: { title: 'FSM-Text', sub: 'kopieren & einfügen', icon: 'copy', route: ['texte'] },
+  fsmtext: { title: 'FSM-Textvorlage', sub: 'kopieren & einfügen', icon: 'copy', route: ['texte'] },
   reise: { title: 'Reise', sub: 'planen', icon: 'plane', route: ['reisen', 'neu'] },
   zeit: { title: 'Zeit', sub: 'eintragen', icon: 'clock', route: ['zeit', 'neu'] },
   confluence: { title: 'Confluence', sub: 'Wissen öffnen', icon: 'book', urlKey: 'confluenceUrl' },

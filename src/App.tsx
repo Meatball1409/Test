@@ -18,7 +18,7 @@ const ROUTES = [
   { id: 'kalender', label: 'Kalender', icon: 'calendar', C: CalendarPage },
   { id: 'zeit', label: 'Zeit', icon: 'clock', C: TimePage },
   { id: 'berichte', label: 'Berichte', icon: 'report', C: Reports },
-  { id: 'texte', label: 'FSM-Texte', icon: 'text', C: Snippets },
+  { id: 'texte', label: 'FSM-Textvorlagen', icon: 'text', C: Snippets, parent: 'berichte' },
   { id: 'reisen', label: 'Reisen', icon: 'plane', C: Trips },
   { id: 'reisekosten', label: 'Reisekostenabrechnung', icon: 'plane', C: TravelCostsPage, parent: 'reisen' },
   { id: 'dokumente', label: 'Reisedokumente', icon: 'card', C: Docs, parent: 'reisen' },
@@ -28,6 +28,7 @@ const ROUTES = [
 
 /** Unterpunkte in der Seitenleiste */
 const SUB: Record<string, { id: string; label: string }[]> = {
+  berichte: [{ id: 'berichte', label: 'Serviceberichte' }, { id: 'texte', label: 'FSM-Textvorlagen' }],
   reisen: [{ id: 'reisen', label: 'Reiseplanung' }, { id: 'reisekosten', label: 'Reisekostenabrechnung' }, { id: 'dokumente', label: 'Reisedokumente' }],
 };
 const groupOf = (id: string) => (ROUTES.find((r) => r.id === id) as { parent?: string } | undefined)?.parent ?? id;
