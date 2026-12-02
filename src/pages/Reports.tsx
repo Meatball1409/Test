@@ -7,9 +7,10 @@ import { db, useSettings } from '../db';
 import { formatDateDE, todayISO, uid } from '../lib/dates';
 import { compressImage, pickImages } from '../lib/images';
 import { downloadPptx } from '../lib/pptx';
-import { customerHtml, emptyReport, fileName, fsmText, missingFields, reportPages } from '../lib/report';
+import { customerHtml, emptyReport, fileName, fsmSections, fsmText, missingFields, reportPages } from '../lib/report';
 import { fillTemplate, placeholders } from '../lib/templates';
-import type { NumberedItem, ServiceReport } from '../lib/types';
+import type { NumberedItem, ReportProblem, ServiceReport } from '../lib/types';
+import { LANG_LABEL, T, type ReportLang } from '../lib/reportI18n';
 import { FullPreview, printReport, ReportPreview } from './ReportDoc';
 import { FsmSendButton } from './FsmParts';
 import { ConfluenceSearchLink } from './ConfluenceParts';
@@ -39,7 +40,7 @@ export default function Reports() {
             <button key={r.id} className="card item" onClick={() => navigate('berichte', r.id)}>
               <b>{r.customer || 'Ohne Kunde'}{r.site ? ` · ${r.site}` : ''}</b>
               <span>{r.topic || r.assignmentType || 'Servicebericht'} {r.projectNumber ? ` · Projekt ${r.projectNumber}` : ''} · Masch.-Nr. {r.machineNumbers || '—'}</span>
-              <small>{r.servicePeriod || '—'} · {r.findings.filter((f) => f.title || f.text || f.photos?.length).length} Feststellungen · {missingFields(r).length ? `${missingFields(r).length} Angaben fehlen` : 'vollständig'}</small>
+              <small>{r.servicePeriod || '—'} · {(r.lang ?? 'en').toUpperCase()} · {r.findings.filter((f) => f.title || f.text || f.photos?.length).length} Arbeiten · {(r.problems ?? []).filter((p) => p.problem).length} Probleme · {missingFields(r).length ? `${missingFields(r).length} Angaben fehlen` : 'vollständig'}</small>
             </button>
           ))}
         </div>
@@ -53,10 +54,11 @@ export default function Reports() {
 function HeaderDialog({ initial, onClose, onSave }: { initial?: ServiceReport; onClose: () => void; onSave: (r: ServiceReport) => void | Promise<void> }) {
   const s = useSettings();
   const [r, setR] = useState<ServiceReport>(() => {
-    if (initial) return initial;
+    if (initial) return { ...initial, lang: initial.lang ?? 'en' };
     const rep = emptyReport(uid(), s.name);
     rep.arrival = todayISO(); rep.departure = todayISO();
     rep.findings = [];
+    rep.lang = undefined; // bewusst fragen
     return rep;
   });
   // Vorbelegung aus einem Kalender-Einsatz (#/berichte/neu?event=…)
@@ -70,7 +72,7 @@ function HeaderDialog({ initial, onClose, onSave }: { initial?: ServiceReport; o
     } else if (evId) void db.events.get(evId).then((ev) => ev && setR((x) => ({ ...x, customer: ev.customer ?? '', site: ev.location ?? '', machineNumbers: ev.machine ?? '', topic: ev.title, arrival: ev.startDate, departure: ev.endDate })));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const set = <K extends keyof ServiceReport>(k: K, v: ServiceReport[K]) => setR((x) => ({ ...x, [k]: v }));
-  const valid = r.customer.trim() && r.projectNumber?.trim() && r.machineNumbers.trim() && r.arrival;
+  const valid = r.lang && r.customer.trim() && r.projectNumber?.trim() && r.machineNumbers.trim() && r.arrival;
   async function save() {
     if (!valid) return;
     const dep = r.departure && r.departure >= r.arrival! ? r.departure : r.arrival;
@@ -82,8 +84,17 @@ function HeaderDialog({ initial, onClose, onSave }: { initial?: ServiceReport; o
       <button className="btn" onClick={onClose}>Abbrechen</button>
       <button className="btn primary" disabled={!valid} onClick={save}>{initial ? 'Übernehmen' : 'Bericht anlegen'}</button>
     </>}>
+      <div className="lang-pick" role="radiogroup" aria-label="Sprache des Berichts">
+        <span>Sprache des Berichts *</span>
+        {(['de', 'en'] as ReportLang[]).map((l) => (
+          <button key={l} type="button" role="radio" aria-checked={r.lang === l} className={r.lang === l ? 'on' : ''} onClick={() => set('lang', l)}>
+            <b>{l === 'de' ? 'DE' : 'EN'}</b>{LANG_LABEL[l]}
+          </button>
+        ))}
+        {!r.lang && <small>Bitte wählen – FSM-Text, PDF und PowerPoint werden in dieser Sprache erstellt.</small>}
+      </div>
       <div className="form">
-        <Field label="Kunde *"><input autoFocus value={r.customer} onChange={(e) => set('customer', e.target.value)} placeholder="z. B. Musterfood GmbH" /></Field>
+        <Field label="Kunde *"><input value={r.customer} onChange={(e) => set('customer', e.target.value)} placeholder="z. B. Musterfood GmbH" /></Field>
         <Field label="Standort"><input value={r.site} onChange={(e) => set('site', e.target.value)} placeholder="z. B. Kempten" /></Field>
         <Field label="Projektnummer *"><input value={r.projectNumber ?? ''} onChange={(e) => set('projectNumber', e.target.value)} placeholder="z. B. 1234567" /></Field>
         <Field label="Maschinennummer(n) *"><input value={r.machineNumbers} onChange={(e) => set('machineNumbers', e.target.value)} placeholder="z. B. 123456" /></Field>
@@ -132,6 +143,15 @@ function ReportEditor({ id }: { id: string }) {
     [a[i], a[j]] = [a[j], a[i]]; set(list, a);
   };
   const add = (list: 'findings' | 'recommendations', item: NumberedItem = { title: '', text: '' }) => setR((x) => x && ({ ...x, [list]: [...x[list], item] }));
+  const t = T(r.lang);
+  const setProblem = (i: number, patch: Partial<ReportProblem>) => setR((x) => x && ({ ...x, problems: (x.problems ?? []).map((p, j) => (j === i ? { ...p, ...patch } : p)) }));
+  async function addProblemPhotos(i: number) {
+    const files = await pickImages();
+    if (!files.length) return;
+    setBusy('Fotos werden verarbeitet …');
+    try { const photos = await Promise.all(files.map((f) => compressImage(f))); setR((x) => x && ({ ...x, problems: (x.problems ?? []).map((p, j) => (j === i ? { ...p, photos: [...(p.photos ?? []), ...photos] } : p)) })); } catch (e) { toast((e as Error).message); }
+    setBusy('');
+  }
 
   async function addPhotos(i: number | null) {
     const files = await pickImages();
@@ -162,7 +182,7 @@ function ReportEditor({ id }: { id: string }) {
         <button className="icon" title="Nach unten" onClick={() => move(list, i, 1)}>↓</button>
         <button className="icon" title="Entfernen" onClick={() => { if (!(x.title || x.text || x.photos?.length) || confirm('Diesen Punkt entfernen?')) set(list, r[list].filter((_, j) => j !== i)); }}>✕</button>
       </div>
-      <textarea rows={3} placeholder="Kurz und sachlich, in Englisch" value={x.text} onChange={(e) => setItem(list, i, { text: e.target.value })} />
+      <textarea rows={3} placeholder={t.phItem} value={x.text} onChange={(e) => setItem(list, i, { text: e.target.value })} />
       {list === 'findings' && (x.photos?.length ?? 0) > 0 && (
         <div className="thumbs">
           {x.photos!.map((p, k) => (
@@ -212,42 +232,78 @@ function ReportEditor({ id }: { id: string }) {
             </div>
           </section>
 
-          <section className="card">
-            <h2>Initial situation and objective</h2>
-            <textarea rows={3} value={r.initialSituation} onChange={(e) => set('initialSituation', e.target.value)} placeholder="Was hat der Kunde gemeldet, was ist das Ziel des Einsatzes?" />
-          </section>
+          <div className="fsm-steps" aria-label="Aufbau wie in FSM">
+            <span className="step on">1</span><i /><span className="step on">1.1</span>
+            <small>{t.step1} · {t.step11} · {LANG_LABEL[r.lang ?? 'en']}</small>
+          </div>
 
-          <section className="card">
-            <h2>Findings and work carried out</h2>
-            {r.findings.length === 0 && <p className="muted">Noch keine Feststellungen. Füge Text oder Fotos hinzu.</p>}
-            {items('findings', 'Finding')}
+          <section className="card fsm-step">
+            <h2><span className="step">1</span> {t.step1}</h2>
+            <Field label={t.arrival} wide>
+              <textarea rows={3} value={r.initialSituation} onChange={(e) => set('initialSituation', e.target.value)} placeholder={t.phArrival} /></Field>
+            <h3 className="fsm-label">{t.work} <b className="req">*</b></h3>
+            {r.findings.length === 0 && <p className="muted small">Noch nichts eingetragen. Text oder Foto hinzufügen.</p>}
+            {items('findings', t.lblWork)}
             <div className="row add-bar">
               <button className="btn" onClick={() => add('findings')}>+ Text</button>
               <button className="btn" onClick={() => addPhotos(null)}>📷 + Foto</button>
             </div>
+            <label className="check fsm-check"><input type="checkbox" checked={!!r.noFurtherMeasures} onChange={(e) => set('noFurtherMeasures', e.target.checked)} /> {t.noFurther}</label>
+            {!r.noFurtherMeasures && <>
+              <h3 className="fsm-label">{t.further} <b className="req">*</b></h3>
+              {items('recommendations', t.lblFurther)}
+              <button className="btn" onClick={() => add('recommendations')}>+ {t.further}</button>
+            </>}
+            <Field label={t.helpdesk} wide hint="Nur im FSM-Text, nicht in Kunden-PDF und PowerPoint">
+              <textarea rows={2} value={r.helpdeskInfo ?? ''} onChange={(e) => set('helpdeskInfo', e.target.value)} placeholder={t.phHelpdesk} /></Field>
           </section>
 
-          <section className="card">
-            <h2>Recommendations</h2>
-            {items('recommendations', 'Recommendation')}
-            <button className="btn" onClick={() => add('recommendations')}>+ Empfehlung</button>
-          </section>
-
-          <section className="card">
-            <h2>Conclusion and open items</h2>
-            <textarea rows={3} value={r.conclusion} onChange={(e) => set('conclusion', e.target.value)} placeholder="Kernaussage zum Abschluss" />
-            <Field label="Offene Punkte (eine Zeile pro Punkt)" wide>
-              <textarea rows={3} value={r.openItems.join('\n')} onChange={(e) => set('openItems', e.target.value.split('\n'))} /></Field>
+          <section className="card fsm-step">
+            <h2><span className="step">1.1</span> {t.step11}</h2>
+            <p className="muted small">{t.problemsQ}</p>
+            <label className="check fsm-check"><input type="checkbox" checked={!!r.noProblem} onChange={(e) => set('noProblem', e.target.checked)} /> {t.noProblem}</label>
+            {!r.noProblem && <>
+              {(r.problems ?? []).map((pr, i) => (
+                <div key={i} className="item-edit problem-edit">
+                  <div className="item-head">
+                    <span className="num">{String(i + 1).padStart(2, '0')}</span>
+                    <input placeholder={`${t.problem} *`} value={pr.problem} onChange={(e) => setProblem(i, { problem: e.target.value })} />
+                    <button className="icon" title="Entfernen" onClick={() => { if (!(pr.problem || pr.cause || pr.solution || pr.measures || pr.photos?.length) || confirm('Dieses Problem entfernen?')) set('problems', (r.problems ?? []).filter((_, j) => j !== i)); }}>✕</button>
+                  </div>
+                  <Field label={t.cause} wide><textarea rows={2} value={pr.cause} onChange={(e) => setProblem(i, { cause: e.target.value })} /></Field>
+                  <Field label={t.solution} wide><textarea rows={2} value={pr.solution} onChange={(e) => setProblem(i, { solution: e.target.value })} /></Field>
+                  <Field label={t.problemMeasures} wide><textarea rows={2} value={pr.measures} onChange={(e) => setProblem(i, { measures: e.target.value })} /></Field>
+                  {!pr.solution.trim() && !pr.measures.trim() && (pr.problem.trim() || pr.cause.trim()) && <p className="warn small">{r.lang === 'de' ? 'Bitte eine Lösung oder weitere Maßnahmen angeben.' : 'Please add a solution or further actions.'}</p>}
+                  {(pr.photos?.length ?? 0) > 0 && (
+                    <div className="thumbs">{pr.photos!.map((ph, k) => (
+                      <div key={k} className="thumb"><img src={ph} alt={`Foto ${k + 1}`} />
+                        <button className="icon" aria-label="Foto entfernen" onClick={() => setProblem(i, { photos: pr.photos!.filter((_, m) => m !== k) })}>✕</button></div>
+                    ))}</div>
+                  )}
+                  <div className="row"><button className="btn small" onClick={() => addProblemPhotos(i)}>📷 Foto</button></div>
+                </div>
+              ))}
+              <button className="btn" onClick={() => set('problems', [...(r.problems ?? []), { problem: '', cause: '', solution: '', measures: '' }])}>+ {t.problem}</button>
+            </>}
           </section>
 
           <details className="card">
-            <summary><b>Zusammenfassung für die PDF (optional)</b></summary>
+            <summary><b>Nur für Kunden-PDF und PowerPoint (optional)</b></summary>
             <div className="form">
               {(['problem', 'cause', 'result'] as const).map((k) => (
-                <Field key={k} label={{ problem: 'Problem', cause: 'Cause', result: 'Result' }[k]} wide>
+                <Field key={k} label={`${t.summary}: ${{ problem: t.problem, cause: t.cause, result: t.result }[k]}`} wide>
                   <textarea rows={2} value={r.summary?.[k] ?? ''} onChange={(e) => set('summary', { problem: '', cause: '', result: '', ...r.summary, [k]: e.target.value })} /></Field>
               ))}
+              <Field label={t.conclusion} wide>
+                <textarea rows={2} value={r.conclusion} onChange={(e) => set('conclusion', e.target.value)} /></Field>
+              <Field label={`${t.openItems} (eine Zeile pro Punkt)`} wide>
+                <textarea rows={3} value={r.openItems.join('\n')} onChange={(e) => set('openItems', e.target.value.split('\n'))} /></Field>
             </div>
+          </details>
+          <details className="card mobile-only-block">
+            <summary><b>FSM-Text Feld für Feld</b></summary>
+            {missing.length > 0 && <p className="warn">Fehlt noch ([___]): {missing.join(', ')}</p>}
+            <FsmFields r={r} />
           </details>
           <button className="btn danger" onClick={async () => { if (confirm('Bericht wirklich löschen?')) { await db.reports.delete(r.id); navigate('berichte'); } }}>Bericht löschen</button>
         </div>
@@ -261,7 +317,7 @@ function ReportEditor({ id }: { id: string }) {
             </div>
             {tab === 'doc' ? <ReportPreview report={r} /> : <>
               {missing.length > 0 && <p className="warn">Fehlt noch ([___]): {missing.join(', ')}</p>}
-              <pre className="fsm">{text}</pre>
+              <FsmFields r={r} />
               <CopyButton text={text} />
             </>}
           </div>
@@ -295,5 +351,29 @@ function SnippetPicker({ onClose, onPick }: { onClose: () => void; onPick: (t: s
         </div>
       )}
     </Modal>
+  );
+}
+
+/** FSM-Text Feld für Feld – zum Kopieren in die einzelnen Felder der FSM-Checkliste */
+function FsmFields({ r }: { r: ServiceReport }) {
+  const secs = fsmSections(r);
+  const t = T(r.lang);
+  return (
+    <div className="fsm-fields">
+      {secs.map((sec) => (
+        <div key={sec.step} className="fsm-sec">
+          <h3><span className="step">{sec.step}</span> {sec.title}</h3>
+          {sec.fields.map((f) => f.check ? (
+            <p key={f.label} className="fsm-checkline">{f.text ? '☑' : '☐'} {f.label}</p>
+          ) : (
+            <div key={f.label} className="fsm-field">
+              <div className="fsm-field-head"><span>{f.label}{f.required && <b className="req"> *</b>}</span>{f.text && f.text !== '[___]' && <CopyButton text={f.text} label="Kopieren" className="btn small ghost" />}</div>
+              <pre className={`fsm${!f.text ? ' empty' : ''}`}>{f.text || '—'}</pre>
+            </div>
+          ))}
+        </div>
+      ))}
+      <p className="muted small">{t.general}, {t.step1} und {t.step11} zusammen: „FSM-Text kopieren“ oben.</p>
+    </div>
   );
 }

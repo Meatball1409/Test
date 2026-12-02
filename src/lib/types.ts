@@ -189,6 +189,8 @@ export interface Snippet {
 
 export interface NumberedItem { title: string; text: string; photos?: string[] }
 export interface ReportSummary { problem: string; cause: string; result: string }
+/** Problemanalyse (FSM-Schritt 1.1): je Problem Ursache, Lösung, weitere Maßnahmen */
+export interface ReportProblem { problem: string; cause: string; solution: string; measures: string; photos?: string[] }
 
 export interface ServiceReport {
   id: string;
@@ -212,6 +214,15 @@ export interface ServiceReport {
   arrival?: string; // ISO-Datum Anreise
   departure?: string; // ISO-Datum Abreise
   summary?: ReportSummary;
+  /** Sprache des Berichts (alte Berichte: Englisch) */
+  lang?: 'de' | 'en';
+  /** FSM 1: „Keine weiteren Maßnahmen“ */
+  noFurtherMeasures?: boolean;
+  /** FSM 1: Information an Helpdesk (intern, nicht in der Kunden-PDF) */
+  helpdeskInfo?: string;
+  /** FSM 1.1: „Kein Problem aufgetreten“ */
+  noProblem?: boolean;
+  problems?: ReportProblem[];
   fsm?: { activityId: string; code: string; sentAt?: string };
 }
 

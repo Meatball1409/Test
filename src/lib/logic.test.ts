@@ -4,7 +4,7 @@ import { parseHours } from './dates';
 import { breakLabel, creditedMinutes, legalBreak, overtimeBalance, summarizeDay, summarizeRange } from './time';
 import { mealAllowance, tripCosts } from './travel';
 import { fillTemplate, placeholders } from './templates';
-import { emptyReport, fsmText, missingFields } from './report';
+import { emptyReport, fsmSections, fsmText, missingFields } from './report';
 import { fromIcs, toIcs } from './ics';
 import { DEFAULT_SETTINGS, type Settings, type TimeEntry, type Trip } from './types';
 
@@ -93,11 +93,27 @@ describe('Servicebericht', () => {
   it('FSM-Text ohne Markdown, fehlende Felder markiert', () => {
     const r = { ...emptyReport('1'), customer: 'ACME', findings: [{ title: 'Sealing tool', text: 'Replaced heating element.' }] };
     const t = fsmText(r);
-    expect(t).toContain('1. GENERAL INFORMATION');
+    expect(t).toContain('GENERAL INFORMATION');
     expect(t).toContain('Customer / site: ACME / [___]');
-    expect(t).toContain('3.1 Sealing tool');
+    expect(t).toContain('1 WORK REPORT');
+    expect(t).toContain('1. Sealing tool');
     expect(t).not.toMatch(/[*#|]/);
     expect(missingFields(r)).toContain('Site');
+  });
+  it('FSM-Aufbau wie die Checkliste, auf Deutsch', () => {
+    const r = { ...emptyReport('1'), lang: 'de' as const, customer: 'ACME', initialSituation: 'Maschine stand.',
+      findings: [{ title: 'Siegelstation', text: 'Heizelement getauscht.' }], noFurtherMeasures: true,
+      problems: [{ problem: 'Siegelnaht undicht', cause: 'Heizelement defekt', solution: 'Heizelement getauscht', measures: '' }] };
+    const secs = fsmSections(r);
+    expect(secs.map((s) => s.step + ' ' + s.title)).toEqual(['1 Arbeitsbericht', '1.1 Problemanalyse']);
+    expect(secs[0].fields.map((f) => f.label)).toEqual(['Zustand der Anlage beim Eintreffen', 'Einsatzverlauf / Durchgeführte Arbeiten', 'Keine weiteren Maßnahmen', 'Information an Helpdesk']);
+    expect(secs[1].fields.find((f) => f.label === 'Ursache')?.text).toBe('Heizelement defekt');
+    const t = fsmText(r);
+    expect(t).toContain('1.1 PROBLEMANALYSE');
+    expect(t).toContain('Keine weiteren Maßnahmen: Ja');
+    expect(missingFields(r)).not.toContain('Weitere Maßnahmen');
+    expect(missingFields({ ...r, problems: [{ problem: 'X', cause: '', solution: '', measures: '' }] }).some((m) => m.includes('Lösung'))).toBe(true);
+    expect(missingFields({ ...r, problems: [], noProblem: true })).not.toContain('Problem');
   });
 });
 
