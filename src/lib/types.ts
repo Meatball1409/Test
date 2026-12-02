@@ -96,6 +96,8 @@ export interface Settings {
   confluenceLinks: { id: string; title: string; url: string }[];
   /** Microsoft OneDrive (Link) */
   oneDriveUrl: string;
+  /** Schnellzugriff (leer = Standard) */
+  quickTiles?: import('./quick').QuickTile[];
   /** optional: Such-Link mit {q} (z. B. Microsoft-365-Suche) */
   oneDriveQueryUrl: string;
   /** Jenkins: Maschinen-Simulation (Simu-Archiv erstellen) – nur im Firmennetz */

@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { QuickAccess } from './QuickAccess';
 import { DOC_KIND, docState, latestByDisease, stateText, tripDocIssues } from '../lib/traveldocs';
-import { MM_STATUS } from './MilesCard';
 import { navigate } from '../App';
 import { Icon } from '../icons';
 import { FsmActivitiesCard } from './FsmParts';
@@ -75,19 +75,7 @@ export default function Home() {
 
       <div className="home-row">
         <section className="card home-quick">
-          <div className="card-head"><h2>Schnellzugriff</h2></div>
-          <div className="quick">
-            <button className="tile" onClick={() => navigate('berichte', 'neu')}><Icon name="report" size={22} /><b>Servicebericht</b><small>neu anlegen</small></button>
-            <button className="tile" onClick={() => navigate('texte')}><Icon name="copy" size={22} /><b>FSM-Text</b><small>kopieren & einfügen</small></button>
-            <button className="tile" onClick={() => navigate('reisen', 'neu')}><Icon name="plane" size={22} /><b>Reise</b><small>planen</small></button>
-            <button className="tile" onClick={() => navigate('zeit', 'neu')}><Icon name="clock" size={22} /><b>Zeit</b><small>eintragen</small></button>
-            {s.confluenceUrl
-              ? <a className="tile" href={s.confluenceUrl} target="_blank" rel="noopener noreferrer"><Icon name="book" size={22} /><b>Confluence</b><small>Wissen öffnen ↗</small></a>
-              : <button className="tile" onClick={() => navigate('einstellungen', 'confluence')}><Icon name="book" size={22} /><b>Confluence</b><small>Adresse einrichten</small></button>}
-            <a className="tile" href={s.mmUrl || 'https://www.miles-and-more.com'} target="_blank" rel="noopener noreferrer"><Icon name="card" size={22} /><b>Miles &amp; More</b><small>{s.mmStatus !== 'member' ? MM_STATUS[s.mmStatus] : 'App öffnen'} ↗</small></a>
-            <button className="tile" onClick={() => navigate('dokumente')}><Icon name="card" size={22} /><b>Reisedokumente</b><small>Pass & Visa</small></button>
-            {s.simUrl && <a className="tile" href={s.simUrl} target="_blank" rel="noopener noreferrer" title="Nur im Firmennetz (Multivac-Laptop, Firmen-WLAN oder VPN)"><Icon name="chip" size={22} /><b>Simulation</b><small>Jenkins ↗</small></a>}
-          </div>
+          <QuickAccess />
           {trips.length > 0 && <><h3>Anstehende Reisen</h3><ul className="list">
             {trips.map((t) => <li key={t.id} onClick={() => navigate('reisen', t.id)}><span className="dot" style={{ background: EVENT_TYPES.reise.color }} /><div><b>{t.title || t.destination}</b><small>{formatDateDE(t.departure.slice(0, 10))} · {t.destination}</small></div></li>)}
           </ul></>}
