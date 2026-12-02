@@ -118,3 +118,39 @@ export function OneDriveSettingsCard() {
     </section>
   );
 }
+
+/** Firmen-Adresse prüfen: https immer, http nur für interne Rechnernamen ohne Punkt (z. B. muwo-syn-buildm:8080) */
+export function intranetUrl(raw: string): string | null {
+  try {
+    const u = new URL(raw.trim());
+    if (u.protocol === 'https:' || (u.protocol === 'http:' && !u.hostname.includes('.'))) return u.href;
+  } catch { /* ungültig */ }
+  return null;
+}
+
+/** Einstellungen: Jenkins Maschinen-Simulation */
+export function SimSettingsCard() {
+  const s = useSettings();
+  const toast = useToast();
+  const [url, setUrl] = useState(s.simUrl);
+  return (
+    <section className="card">
+      <h2>Jenkins – Maschinen-Simulation</h2>
+      <p className="muted small">Button „Simulation“ im Schnellzugriff der Startseite (Simu-Archiv erstellen). Nur im Firmennetz erreichbar – Multivac-Laptop, Firmen-WLAN oder VPN. Anmeldung wie gewohnt in Jenkins.</p>
+      <div className="form">
+        <label className="field wide"><span>Jenkins-Adresse</span>
+          <div className="row">
+            <input className="grow" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="http://muwo-syn-buildm:8080/…" inputMode="url" />
+            <button className="btn" onClick={() => {
+              if (!url.trim()) { void saveSettings({ simUrl: '' }); toast('Simulations-Button ausgeblendet'); return; }
+              const u = intranetUrl(url);
+              if (!u) { toast('Bitte eine https-Adresse oder einen internen Rechnernamen eingeben'); return; }
+              setUrl(u); void saveSettings({ simUrl: u }); toast('Jenkins-Adresse gespeichert');
+            }}>Speichern</button>
+          </div>
+          <small>Leer lassen blendet den Button aus.</small>
+        </label>
+      </div>
+    </section>
+  );
+}

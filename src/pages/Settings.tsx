@@ -2,7 +2,7 @@ import { Logo } from '../brand';
 import { routeParam } from '../App';
 import { FsmSettingsCard } from './FsmParts';
 import { ConcurSettingsCard } from './ConcurParts';
-import { ConfluenceSettingsCard, OneDriveSettingsCard } from './ConfluenceParts';
+import { ConfluenceSettingsCard, OneDriveSettingsCard, SimSettingsCard } from './ConfluenceParts';
 import { ToolSettingsCard, TOOLS } from './ToolLinks';
 import { download, Field, PageHeader, pickFile, useToast } from '../components';
 import { useEffect, useState } from 'react';
@@ -126,6 +126,7 @@ export default function SettingsPage() {
         <ConfluenceSettingsCard />
         {TOOLS.map((d) => <ToolSettingsCard key={d.id} d={d} />)}
         <OneDriveSettingsCard />
+        <SimSettingsCard />
 
         <section className="card">
           <h2>Daten &amp; Sicherung</h2>
