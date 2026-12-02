@@ -25,7 +25,7 @@ export default function Home() {
   const vacEvents = useLiveQuery(() => db.events.where('type').equals('urlaub').toArray(), []) ?? [];
   const times = withCalendarVacation(rawTimes, vacEvents);
   const trips = useLiveQuery(() => db.trips.where('departure').aboveOrEqual(today).limit(3).toArray(), [today]) ?? [];
-  const reports = useLiveQuery(() => db.reports.orderBy('updatedAt').reverse().limit(3).toArray(), []) ?? [];
+  const reports = useLiveQuery(() => db.reports.orderBy('updatedAt').reverse().limit(5).toArray(), []) ?? [];
 
   const week = summarizeRange(monday, addDays(monday, 6), times, s);
   const balance = overtimeBalance(balanceDate(today, times), times, s);
@@ -71,20 +71,11 @@ export default function Home() {
         <OneDriveCard />
         <MsbSearchCard />
         <DocSearchCard />
-        <section className="card home-quick">
-          <QuickAccess />
-          {trips.length > 0 && <><h3>Anstehende Reisen</h3><ul className="list">
-            {trips.map((t) => <li key={t.id} onClick={() => navigate('reisen', t.id)}><span className="dot" style={{ background: EVENT_TYPES.reise.color }} /><div><b>{t.title || t.destination}</b><small>{formatDateDE(t.departure.slice(0, 10))} · {t.destination}</small></div></li>)}
-          </ul></>}
-          {reports.length > 0 && <><h3>Zuletzt bearbeitete Berichte</h3><ul className="list">
-            {reports.map((r) => <li key={r.id} onClick={() => navigate('berichte', r.id)}><span className="dot" style={{ background: EVENT_TYPES.einsatz.color }} /><div><b>{r.topic || 'Ohne Titel'}</b><small>{r.customer} {r.site}</small></div></li>)}
-          </ul></>}
-        </section>
         <section className="card home-cal">
-          <div className="card-head"><h2>Nächste 14 Tage</h2><button className="btn ghost small" onClick={() => navigate('kalender')}>Kalender <Icon name="arrow" size={16} /></button></div>
+          <div className="card-head"><h2>Nächste 14 Tage</h2><button className="btn ghost small" onClick={() => navigate('kalender')}>{events.length > 3 ? `Alle ${events.length}` : 'Kalender'} <Icon name="arrow" size={16} /></button></div>
           {events.length === 0 ? <p className="muted">Keine Termine.</p> : (
             <ul className="list">
-              {events.slice(0, 5).map((e) => (
+              {events.slice(0, 3).map((e) => (
                 <li key={e.id} onClick={() => navigate('kalender', e.startDate)}>
                   <span className="dot" style={{ background: EVENT_TYPES[e.type].color }} />
                   <div><b>{e.title}</b><small>{formatDateDE(e.startDate)}{e.endDate !== e.startDate ? ` – ${formatDateDE(e.endDate)}` : ''}{e.startTime ? ` · ${e.startTime}` : ''}{e.location ? ` · ${e.location}` : ''}</small></div>
@@ -92,7 +83,21 @@ export default function Home() {
               ))}
             </ul>
           )}
-          {events.length > 5 && <button className="link small" onClick={() => navigate('kalender')}>+ {events.length - 5} weitere im Kalender</button>}
+        </section>
+        <section className="card home-quick">
+          <QuickAccess />
+          {trips.length > 0 && <><h3>Anstehende Reisen</h3><ul className="list">
+            {trips.map((t) => <li key={t.id} onClick={() => navigate('reisen', t.id)}><span className="dot" style={{ background: EVENT_TYPES.reise.color }} /><div><b>{t.title || t.destination}</b><small>{formatDateDE(t.departure.slice(0, 10))} · {t.destination}</small></div></li>)}
+          </ul></>}
+        </section>
+        <section className="card home-reports">
+          <div className="card-head"><h2>Zuletzt bearbeitet</h2><button className="btn ghost small" onClick={() => navigate('berichte')}>Berichte <Icon name="arrow" size={16} /></button></div>
+          {reports.length === 0 ? <p className="muted">Noch keine Serviceberichte.</p> : (
+            <ul className="list">
+              {reports.map((r) => <li key={r.id} onClick={() => navigate('berichte', r.id)}><span className="dot" style={{ background: EVENT_TYPES.einsatz.color }} /><div><b>{r.topic || r.customer || 'Ohne Titel'}</b><small>{[r.customer, r.site, r.projectNumber && `Projekt ${r.projectNumber}`].filter(Boolean).join(' · ')}</small></div></li>)}
+            </ul>
+          )}
+          <button className="btn small" onClick={() => navigate('berichte', 'neu')}><Icon name="plus" size={15} /> Neuer Bericht</button>
         </section>
       </div>
 

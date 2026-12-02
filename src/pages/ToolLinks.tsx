@@ -163,10 +163,10 @@ export function DocSearchCard() {
         <div><h2>Dokumente</h2><small>Schaltpläne & 3D-Zeichnungen</small></div>
         <a className="btn small" href={base} {...ext}>Öffnen ↗</a>
       </div>
-      <div className="kb-kinds" role="group" aria-label="Suchen nach">
-        {DOC_KINDS.map((x) => <button key={x.id} type="button" className={kind === x.id ? 'on' : ''} aria-pressed={kind === x.id} onClick={() => setKind(x.id)}>{x.label}</button>)}
-      </div>
       <form className="kb-search" onSubmit={go}>
+        <select className="kb-kind" value={kind} onChange={(e) => setKind(e.target.value as PdmKind)} aria-label="Suchen nach" title={k.hint}>
+          {DOC_KINDS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
+        </select>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={k.ph} aria-label={`Dokumente: ${k.label}`} enterKeyHint="search" />
         {kind === 'artikel' && !multi && <input className="kb-ver" value={version} onChange={(e) => setVersion(e.target.value)} placeholder="Version" aria-label="Version (optional)" />}
         <button className="btn primary">{multi ? 'ZIP laden' : 'Suchen'}</button>
@@ -176,8 +176,10 @@ export function DocSearchCard() {
           {PDM_FORMATS.map((f) => { const on = formats.includes(f.id); return <button key={f.id} type="button" className={on ? 'on' : ''} aria-pressed={on} onClick={() => setFormats((x) => (on ? x.filter((y) => y !== f.id) : [...x, f.id]))}>{f.label}</button>; })}
         </div>
       )}
-      {kind !== 'artikel' && <label className="check kb-arch"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} /> auch archivierte</label>}
-      <p className="kb-hint">{k.hint} {PDM.note}</p>
+      <div className="kb-foot">
+        {kind !== 'artikel' ? <label className="check kb-arch"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} /> auch archivierte</label> : <span className="kb-hint">Mehrere Nummern → ZIP</span>}
+        <span className="kb-hint" title={PDM.note}>Nur im Firmennetz</span>
+      </div>
     </section>
   );
 }
