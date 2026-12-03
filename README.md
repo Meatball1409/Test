@@ -62,10 +62,15 @@ TechDesk hat **keinen eigenen Server** und **keine eigene Benutzerverwaltung**. 
 Anmeldung und Konten bleiben vollständig bei der IT: In der SAP-FSM-App läuft TechDesk als Web Container und nutzt
 die FSM-Anmeldung des Technikers – siehe [docs/FSM_INTEGRATION.md](docs/FSM_INTEGRATION.md).
 SAP Concur (Reisekosten) wird über die Integrationsplattform der IT angebunden – siehe [docs/CONCUR_INTEGRATION.md](docs/CONCUR_INTEGRATION.md).
-Confluence ist als Verlinkung eingebunden (Suche, Lieblingsseiten, Maschinensuche an Einsatz und Bericht) – Anmeldung über den Firmen-Login in Confluence, Voreingestellt: https://multivac.atlassian.net/wiki (änderbar per `VITE_CONFLUENCE_URL`).
-Dokumenten-Download-Portal (https://mu-pdmweb/DocumentDownloadPortal, nur Firmennetz): Suchleiste „Dokumente“ öffnet direkt die Ergebnisse – Artikelnummer (Einzeldownload, optional Version; mehrere Nummern → ZIP mit Formatwahl), Projekt-, Maschinennummer, Kunden- und Fertigungsauftrag (optional archiviert); Link „Zeichnungen & Schaltpläne“ an Einsatz/Bericht (`VITE_PDM_URL`).
-Microsoft OneDrive: Button im Schnellzugriff (Firmenkonto), Voreinstellung per `VITE_ONEDRIVE_URL`.
-MuKnows (hausinterne KI zur Dokumentensuche, https://muknows.services.multivac.com): Suchleiste auf der Startseite und Kachel im Schnellzugriff, optional Frage-Link mit `{q}` – Voreinstellung per `VITE_MUKNOWS_URL` / `VITE_MUKNOWS_QUERY_URL`.
+Confluence ist als Verlinkung eingebunden (Suche, Lieblingsseiten, Maschinensuche an Einsatz und Bericht) – Anmeldung über den Firmen-Login in Confluence.
+Dokumenten-Download-Portal (nur Firmennetz): Suchleiste „Dokumente“ öffnet direkt die Ergebnisse – Artikelnummer (Einzeldownload, optional Version; mehrere Nummern → ZIP mit Formatwahl), Projekt-, Maschinennummer, Kunden- und Fertigungsauftrag (optional archiviert); Link „Zeichnungen & Schaltpläne“ an Einsatz/Bericht.
+Microsoft OneDrive: Button im Schnellzugriff (Firmenkonto).
+MuKnows (hausinterne KI zur Dokumentensuche): Suchleiste auf der Startseite und Kachel im Schnellzugriff, optional Frage-Link mit `{q}`.
+
+**Interne Adressen stehen nicht im Code.** Code und App sind öffentlich erreichbar, deshalb sind alle Firmen-Adressen
+(Confluence, OneDrive, MuKnows, Software Board, Dokumenten-Portal, Simulation, Sachbearbeitung) leer voreingestellt.
+Sie werden als Link-Paket (JSON) unter Einstellungen → Firmen-Links eingespielt und nur intern weitergegeben.
+Keine internen Adressen über `VITE_*`-Variablen in den öffentlichen Build geben – sie stünden sonst im ausgelieferten JavaScript.
 
 ## Wichtige Hinweise
 

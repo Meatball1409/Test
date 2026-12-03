@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { msbLink } from './msb';
 
-const B = 'https://machinesoftwareboard.prod.dig.mucloud.digital';
+const B = 'https://softwareboard.example';
 describe('Machine Software Board', () => {
   it('Maschinennummer → Maschinen-Seite', () => {
     expect(msbLink(B, '272481')).toBe(`${B}/machine/272481`);

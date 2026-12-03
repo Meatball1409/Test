@@ -31,13 +31,13 @@ export interface ToolDef {
 export const MUKNOWS: ToolDef = {
   id: 'muknows', title: 'MuKnows', icon: 'spark', urlKey: 'muknowsUrl', queryKey: 'muknowsQueryUrl',
   tileSub: 'Dokumente finden', intro: 'Eure hausinterne KI zur Dokumentensuche – als Verlinkung. Anmeldung wie gewohnt im MuKnows selbst, TechDesk speichert keine Zugangsdaten.',
-  urlPlaceholder: 'https://muknows.services.multivac.com', queryPlaceholder: 'https://…/chat?q={q}', ask: 'Fragen', askPlaceholder: 'Frage, z. B. Wartungsplan R 245',
+  urlPlaceholder: 'Adresse aus dem Link-Paket', queryPlaceholder: 'https://…/chat?q={q}', ask: 'Fragen', askPlaceholder: 'Frage, z. B. Wartungsplan R 245',
   ctx: 'In MuKnows fragen', where: 'in MuKnows', ctxQuery: (n, s) => { const q = machineQuery(n, s); return q ? `Dokumente ${q}` : ''; },
 };
 export const PDM: ToolDef = {
   id: 'pdm', title: 'Dokumente', icon: 'folder', urlKey: 'pdmUrl', queryKey: 'pdmQueryUrl',
   tileSub: 'Schaltpläne & 3D', intro: 'Dokumenten-Download-Portal: Schaltpläne, Maschinenzeichnungen und 3D-Zeichnungen – als Verlinkung, Anmeldung wie gewohnt im Portal.',
-  urlPlaceholder: 'https://mu-pdmweb/DocumentDownloadPortal', queryPlaceholder: 'https://mu-pdmweb/DocumentDownloadPortal?…={q}', ask: 'Suchen', askPlaceholder: 'Nummer eingeben',
+  urlPlaceholder: 'Adresse aus dem Link-Paket', queryPlaceholder: 'https://…?…={q}', ask: 'Suchen', askPlaceholder: 'Nummer eingeben',
   ctx: 'Zeichnungen & Schaltpläne', where: 'im Portal', ctxQuery: (_n, s) => (s ?? '').split(/[,;\s]+/).find(Boolean) ?? '',
   link: (base, q) => pdmLink(base, 'maschine', q),
   note: 'Nur im Firmennetz erreichbar (Multivac-Laptop, Firmen-WLAN oder VPN).',
@@ -45,7 +45,7 @@ export const PDM: ToolDef = {
 export const MSB: ToolDef = {
   id: 'msb', title: 'Machine Software Board', icon: 'chip', urlKey: 'msbUrl', queryKey: 'msbQueryUrl',
   tileSub: 'Maschinensoftware', intro: 'Machine Software Board – als Verlinkung. Anmeldung wie gewohnt im Software Board selbst, TechDesk speichert keine Zugangsdaten.',
-  urlPlaceholder: 'https://machinesoftwareboard.prod.dig.mucloud.digital', queryPlaceholder: 'https://machinesoftwareboard.prod.dig.mucloud.digital/…?search={q}',
+  urlPlaceholder: 'Adresse aus dem Link-Paket', queryPlaceholder: 'https://…?search={q}',
   ask: 'Suchen', askPlaceholder: 'Maschinennummer oder Suchbegriff',
   ctx: 'Software Board', where: 'im Software Board', ctxFallback: true,
   ctxQuery: (_n, s) => (s ?? '').split(/[,;\s]+/).find(Boolean) ?? '',

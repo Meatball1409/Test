@@ -1,5 +1,5 @@
 /**
- * Dokumenten-Download-Portal (intern, mu-pdmweb): Such- und Download-Links.
+ * Dokumenten-Download-Portal (intern, nur Firmennetz): Such- und Download-Links.
  * Alle Formulare des Portals arbeiten mit GET – Suchen lassen sich daher direkt als Link öffnen.
  */
 
@@ -17,7 +17,7 @@ const SEARCH_FIELD: Record<Exclude<PdmKind, 'artikel'>, string> = {
 /** Artikelnummern aus einer Eingabe (getrennt durch Leerzeichen, Komma oder Strichpunkt) */
 export const splitNumbers = (v: string) => v.split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);
 
-/** Link ins Portal; base = Startadresse, z. B. https://mu-pdmweb/DocumentDownloadPortal */
+/** Link ins Portal; base = Startadresse, Adresse aus dem Link-Paket */
 export function pdmLink(base: string, kind: PdmKind, value: string, opts: { version?: string; formats?: PdmFormat[]; archived?: boolean } = {}): string | null {
   const root = base.replace(/\/+$/, '');
   const v = value.trim();

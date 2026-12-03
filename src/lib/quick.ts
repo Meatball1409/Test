@@ -35,7 +35,7 @@ export function quickTiles(saved: QuickTile[] | undefined): QuickTile[] {
   return saved.filter((t) => (t.kind === 'builtin' ? t.key in BUILTINS : t.kind === 'link' && !!t.url && !!t.title));
 }
 
-/** Link-Adresse prüfen: https immer; http nur für interne Rechnernamen ohne Punkt (z. B. muwo-syn-buildm:8080) */
+/** Link-Adresse prüfen: https immer; http nur für interne Rechnernamen ohne Punkt (z. B. rechnername:8080) */
 export function tileUrl(raw: string): string | null {
   let t = raw.trim();
   if (!t) return null;
