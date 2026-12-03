@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pdmLink, splitNumbers } from './pdm';
 
-const B = 'https://mu-pdmweb/DocumentDownloadPortal';
+const B = 'https://pdm-portal/DocumentDownloadPortal';
 describe('Dokumenten-Download-Portal: Links', () => {
   it('Einzeldownload per Artikelnummer (mit/ohne Version)', () => {
     expect(pdmLink(B, 'artikel', ' 1234567 ')).toBe(`${B}?ItemNumber=1234567&ItemVersion=`);

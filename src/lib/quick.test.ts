@@ -10,9 +10,9 @@ describe('Schnellzugriff', () => {
     expect(quickTiles([{ id: 'x', kind: 'builtin', key: 'gibtsnicht' as never }, { id: 'y', kind: 'link', title: '', url: 'https://a.de', icon: 'link' }])).toEqual([]);
   });
   it('Adressen: https, interne Rechner per http, sonst nein', () => {
-    expect(tileUrl('intranet.multivac.com/wiki')).toBe('https://intranet.multivac.com/wiki');
-    expect(tileUrl('http://muwo-syn-buildm:8080/x')).toBe('http://muwo-syn-buildm:8080/x');
-    expect(tileUrl('muwo-st3:5000/search')).toBe('http://muwo-st3:5000/search');
+    expect(tileUrl('intranet.example.com/wiki')).toBe('https://intranet.example.com/wiki');
+    expect(tileUrl('http://buildserver:8080/x')).toBe('http://buildserver:8080/x');
+    expect(tileUrl('toolserver:5000/search')).toBe('http://toolserver:5000/search');
     expect(tileUrl('http://example.com')).toBeNull();
     expect(tileUrl('javascript:alert(1)')).toBeNull();
     expect(tileUrl('')).toBeNull();

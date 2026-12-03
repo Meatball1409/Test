@@ -103,7 +103,7 @@ function AddDialog({ tiles, s, edit, onClose, onSave }: { tiles: QuickTile[]; s:
           <div className="form">
             <Field label="Name *" hint="Steht fett auf der Kachel"><input autoFocus maxLength={24} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="z. B. Ersatzteilshop" /></Field>
             <Field label="Beschreibung" hint="Optional, kleine Zeile darunter"><input maxLength={30} value={sub} onChange={(e) => setSub(e.target.value)} placeholder="z. B. Teile bestellen" /></Field>
-            <Field label="Adresse *" wide hint={touched && !checked ? undefined : 'https-Adresse oder interner Rechner (z. B. muwo-…:8080)'}>
+            <Field label="Adresse *" wide hint={touched && !checked ? undefined : 'https-Adresse oder interner Rechner (z. B. rechnername:8080)'}>
               <input inputMode="url" autoComplete="url" value={url} onChange={(e) => setUrl(e.target.value)} onBlur={() => setTouched(true)} placeholder="https://…" aria-invalid={touched && !checked} />
               {touched && url.trim() && !checked && <small className="field-error">Bitte eine https-Adresse eingeben. „http“ ist nur für interne Rechner ohne Punkt im Namen erlaubt.</small>}
             </Field>

@@ -36,7 +36,7 @@ export function StatusShareCard() {
         </>}>
           {!s.name && <p className="result warn small">Bitte zuerst deinen Namen unter Einstellungen → Persönlich eintragen.</p>}
           <label className="field wide"><span>E-Mail der Sachbearbeitung</span>
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vorname.nachname@multivac.de" /></label>
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vorname.nachname@firma.de" /></label>
           <label className="check"><input type="checkbox" checked={mm} onChange={(e) => setMm(e.target.checked)} /> Miles-&amp;-More-Status mitsenden</label>
           <label className="check"><input type="checkbox" checked={numbers} onChange={(e) => setNumbers(e.target.checked)} /> Dokument- und Servicekartennummern mitsenden</label>
           <h3 className="h3">Das wird gesendet</h3>

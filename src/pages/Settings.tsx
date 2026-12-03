@@ -12,6 +12,7 @@ import { formatDateDE, todayISO } from '../lib/dates';
 import { fmtHours } from '../lib/time';
 import { STATES, type StateCode } from '../lib/holidays';
 import { DEFAULT_SNIPPETS } from '../lib/snippets';
+import { exportLinkPack, hasCompanyLinks, parseLinkPack } from '../lib/linkPack';
 
 const DAYS = [[1, 'Mo'], [2, 'Di'], [3, 'Mi'], [4, 'Do'], [5, 'Fr'], [6, 'Sa'], [0, 'So']] as const;
 
@@ -44,6 +45,16 @@ export default function SettingsPage() {
     if (!f) return;
     if (mode === 'replace' && !confirm('Alle aktuellen Daten werden ersetzt. Fortfahren?')) return;
     try { await importAll(await f.text(), mode); toast('Sicherung eingespielt'); } catch (e) { toast((e as Error).message); }
+  }
+
+  async function importLinks() {
+    const f = await pickFile('.json,application/json');
+    if (!f) return;
+    try {
+      const links = parseLinkPack(await f.text());
+      await saveSettings(links);
+      toast(`${Object.keys(links).length} Firmen-Links übernommen`);
+    } catch (e) { toast((e as Error).message); }
   }
 
   return (
@@ -124,6 +135,16 @@ export default function SettingsPage() {
 
         <FsmSettingsCard />
         <ConcurSettingsCard />
+        <section className="card" id="firmenlinks">
+          <h2>Firmen-Links</h2>
+          <p className="muted">Interne Adressen (Confluence, OneDrive, MuKnows, Software Board, Dokumenten-Portal, Simulation, Sachbearbeitung) sind nicht in der App hinterlegt. Du bekommst sie als Link-Paket (JSON-Datei) intern von Kollegen, z. B. über Teams, und spielst es hier ein. Gespeichert wird nur auf diesem Gerät.</p>
+          <p className="small">{hasCompanyLinks(s) ? '✓ Firmen-Links sind eingetragen.' : 'Noch keine Firmen-Links eingetragen – die zugehörigen Kacheln bleiben ausgeblendet.'}</p>
+          <div className="row wrap">
+            <button className="btn primary" onClick={importLinks}>Link-Paket einspielen</button>
+            <button className="btn" disabled={!hasCompanyLinks(s)} onClick={() => download('techdesk-firmenlinks.json', exportLinkPack(s), 'application/json')}>Link-Paket exportieren</button>
+          </div>
+          <p className="muted small">Das Link-Paket nur intern weitergeben, nicht öffentlich ablegen.</p>
+        </section>
         <ConfluenceSettingsCard />
         {TOOLS.map((d) => <ToolSettingsCard key={d.id} d={d} />)}
         <OneDriveSettingsCard />
@@ -139,7 +160,7 @@ export default function SettingsPage() {
           <h2>Sachbearbeitung</h2>
           <p className="muted">Die Sachbearbeitung fragt regelmäßig Reisepass, Visa und Vielfliegerstatus ab. Techniker senden ihren Status unter Reisen → Reisedokumente → „Status senden“ an diese Adresse.</p>
           <div className="form">
-            <Field label="E-Mail der Sachbearbeitung" wide><input type="email" value={s.statusEmail} onChange={(e) => saveSettings({ statusEmail: e.target.value.trim() })} placeholder="vorname.nachname@multivac.de" /></Field>
+            <Field label="E-Mail der Sachbearbeitung" wide><input type="email" value={s.statusEmail} onChange={(e) => saveSettings({ statusEmail: e.target.value.trim() })} placeholder="vorname.nachname@firma.de" /></Field>
           </div>
           <label className="check" style={{ marginTop: '.6rem' }}><input type="checkbox" checked={s.adminMode} onChange={(e) => saveSettings({ adminMode: e.target.checked })} /> Ich bin die Sachbearbeitung – Bereich „Team-Status“ anzeigen</label>
         </section>

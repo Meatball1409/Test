@@ -89,7 +89,7 @@ export function ConfluenceSettingsCard() {
       <div className="form">
         <label className="field wide"><span>Confluence-Adresse</span>
           <div className="row">
-            <input className="grow" value={base} onChange={(e) => setBase(e.target.value)} placeholder="https://multivac.atlassian.net/wiki" inputMode="url" />
+            <input className="grow" value={base} onChange={(e) => setBase(e.target.value)} placeholder="https://firma.atlassian.net/wiki" inputMode="url" />
             <button className="btn" onClick={() => {
               if (!base.trim()) { void saveSettings({ confluenceUrl: '' }); toast('Confluence-Adresse entfernt'); return; }
               const n = normalizeBase(base);
@@ -136,7 +136,7 @@ export function OneDriveSettingsCard() {
       <div className="form">
         <label className="field wide"><span>OneDrive-Adresse</span>
           <div className="row">
-            <input className="grow" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://multivaccloud-my.sharepoint.com/" inputMode="url" />
+            <input className="grow" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://firma-my.sharepoint.com/" inputMode="url" />
             <button className="btn" onClick={() => {
               if (!url.trim()) { void saveSettings({ oneDriveUrl: '' }); toast('OneDrive-Button ausgeblendet'); return; }
               const u = safeUrl(/^https?:\/\//i.test(url.trim()) ? url : `https://${url.trim()}`);
@@ -144,7 +144,7 @@ export function OneDriveSettingsCard() {
               setUrl(u); void saveSettings({ oneDriveUrl: u }); toast('OneDrive-Adresse gespeichert');
             }}>Speichern</button>
           </div>
-          <small>Standard: Multivac-OneDrive (SharePoint). Leer lassen blendet die Kachel aus.</small>
+          <small>Adresse des Firmen-OneDrive (SharePoint). Leer lassen blendet die Kachel aus.</small>
         </label>
         <OneDriveQueryField />
       </div>
@@ -152,7 +152,7 @@ export function OneDriveSettingsCard() {
   );
 }
 
-/** Firmen-Adresse prüfen: https immer, http nur für interne Rechnernamen ohne Punkt (z. B. muwo-syn-buildm:8080) */
+/** Firmen-Adresse prüfen: https immer, http nur für interne Rechnernamen ohne Punkt (z. B. rechnername:8080) */
 export function intranetUrl(raw: string): string | null {
   try {
     const u = new URL(raw.trim());
@@ -173,7 +173,7 @@ export function SimSettingsCard() {
       <div className="form">
         <label className="field wide"><span>Jenkins-Adresse</span>
           <div className="row">
-            <input className="grow" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="http://muwo-syn-buildm:8080/…" inputMode="url" />
+            <input className="grow" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="http://rechnername:8080/…" inputMode="url" />
             <button className="btn" onClick={() => {
               if (!url.trim()) { void saveSettings({ simUrl: '' }); toast('Simulations-Button ausgeblendet'); return; }
               const u = intranetUrl(url);
