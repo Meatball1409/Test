@@ -835,3 +835,10 @@ section.card[id="urlaub"] { scroll-margin-top: 80px; }
 .tag.demo-tag { margin-left: .35rem; vertical-align: 2px; }
 .empty-actions { margin-top: .8rem; }
 .tag.mail-tag { margin-left: .35rem; vertical-align: 2px; display: inline-block; width: auto; }
+/* Zeiterfassung: Arbeitsort und Pause */
+.seg-toggle { display: flex; width: 100%; border: 1px solid var(--line, #d8dce6); border-radius: 10px; overflow: hidden; }
+.seg-toggle button { flex: 1; border: 0; background: transparent; padding: .5rem .95rem; font: inherit; font-weight: 600; color: inherit; cursor: pointer; }
+.seg-toggle button.on { background: var(--accent, #3B82C4); color: #fff; }
+.ho-tag { margin-left: .35rem; font-size: .68rem; font-weight: 700; padding: 0 .3rem; border-radius: 4px; background: var(--accent-soft); color: var(--accent-2); }
+.entry.k-pause { opacity: .65; font-style: italic; }
+.place-kpis { margin-bottom: .8rem; }

@@ -1,6 +1,6 @@
 import { formatDateDE, MONTHS, weekdayShort } from '../lib/dates';
 import { fmtHours, type DaySummary, type GlzAccount, type RangeSummary, type VacationSummary, type WeekSum } from '../lib/time';
-import { TIME_KINDS, type Settings, type TimeEntry, type Trip } from '../lib/types';
+import { TIME_CATEGORIES, TIME_KINDS, type Settings, type TimeEntry, type Trip } from '../lib/types';
 import { isDomestic } from '../lib/visa';
 import { printHtml } from './ReportDoc';
 
@@ -23,7 +23,7 @@ export function printZeitnachweis(p: {
     const trip = p.tripOn(d.date);
     const label = d.holiday ?? d.half ?? (d.absence ? TIME_KINDS[d.absence as keyof typeof TIME_KINDS] : trip ? (isDomestic(trip.country) ? 'Dienstreise' : 'Auslandsdienstreise') : es.length ? '' : d.target ? '' : '');
     const out = [`<tr class="day"><td>${d.date.slice(8)}</td><td>${weekdayShort(d.date).toUpperCase()}</td><td>${esc(label)}</td><td>${hm(d.first)}</td><td>${hm(d.last)}</td><td class="r">${d.worked ? H(d.worked) : ''}</td><td class="r">${H(d.target)}</td><td class="r">${p.counts(d.date) && (d.diff || d.actual) ? H(d.diff, true) : ''}</td><td class="r">${p.counts(d.date) ? H(p.running.get(d.date) ?? 0) : ''}</td></tr>`];
-    for (const e of es.filter((x) => x.start)) out.push(`<tr class="seg"><td></td><td></td><td>${TIME_KINDS[e.kind]}${e.customer ? ' · ' + esc(e.customer) : ''}</td><td>${e.start ?? ''}</td><td>${e.end ?? ''}</td><td></td><td></td><td></td><td></td></tr>`);
+    for (const e of es.filter((x) => x.start)) out.push(`<tr class="seg"><td></td><td></td><td>${TIME_KINDS[e.kind]}${e.category ? ' · ' + TIME_CATEGORIES[e.category] : ''}${e.place === 'homeoffice' ? ' · Homeoffice' : ''}${e.customer ? ' · ' + esc(e.customer) : ''}</td><td>${e.start ?? ''}</td><td>${e.end ?? ''}</td><td></td><td></td><td></td><td></td></tr>`);
     if (d.breakDeducted) out.push(`<tr class="seg"><td></td><td></td><td>Pause (automatisch)</td><td></td><td></td><td class="r">−${H(d.breakDeducted)}</td><td></td><td></td><td></td></tr>`);
     if (d.nightPaid) out.push(`<tr class="seg"><td></td><td></td><td>Nachtstunden ${s.nightPct} % (Auszahlung)</td><td></td><td></td><td class="r">${H(d.nightPaid)}</td><td></td><td></td><td></td></tr>`);
     if (d.sat) out.push(`<tr class="seg"><td></td><td></td><td>Überstunden Samstag 25 %</td><td></td><td></td><td class="r">${H(d.sat)}</td><td></td><td></td><td></td></tr>`);

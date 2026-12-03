@@ -8,8 +8,15 @@ import { isDomestic } from '../lib/visa';
 import { printZeitnachweis } from './Zeitnachweis';
 import { SapImportDialog } from './SapImport';
 import { FsmSyncButton, useFsmActivities } from './FsmParts';
-import { balanceDate, breakLabel, creditedMinutes, dayWork, effectiveBreak, fmtHours, glzAccount, overtimeBalance, setBalanceAt, summarizeRange, vacationSummary, weeklySums, withCalendarVacation } from '../lib/time';
-import { TIME_KINDS, type TimeEntry, type TimeKind } from '../lib/types';
+import { applyCategory, applyKind, balanceDate, breakLabel, categoryOf, categorySummary, hasPlace, placeOf, creditedMinutes, dayWork, effectiveBreak, fmtHours, glzAccount, overtimeBalance, setBalanceAt, summarizeRange, vacationSummary, weeklySums, withCalendarVacation } from '../lib/time';
+import { TIME_CATEGORIES, TIME_KINDS, type TimeCategory, type TimeEntry, type TimeKind } from '../lib/types';
+
+const CAT_LABELS: Record<string, string> = { _kunde: 'Kundeneinsatz', _reise: 'Reisezeit', ...TIME_CATEGORIES, _ohne: 'Ohne Kategorie' };
+const entryLabel = (e: TimeEntry) => {
+  const c = categoryOf(e);
+  const base = c && (e.category || !['urlaub', 'krank', 'sonderurlaub', 'gleittag', 'bereitschaft'].includes(e.kind)) ? TIME_CATEGORIES[c] : TIME_KINDS[e.kind];
+  return e.kind === 'reise' && c ? `Reisezeit · ${base}` : base;
+};
 
 const TIMED: TimeKind[] = ['arbeit', 'kunde', 'reise', 'bereitschaft'];
 export const fmtDays = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
@@ -42,6 +49,7 @@ export default function TimePage() {
   const weeks = weeklySums(sum, (d) => d >= s.overtimeStartDate && d <= balanceDate(todayISO(), all));
   const tripOn = (d: string) => trips.find((t) => t.departure && t.return && d >= t.departure.slice(0, 10) && d <= t.return.slice(0, 10));
   const counted = summarizeRange(month, stichtag >= month ? stichtag : month, all, s); // Zuschläge bis Stichtag
+  const cats = categorySummary(month, to, all, s, CAT_LABELS);
   // laufende Summe wie Spalte „Summe“ im Zeitnachweis
   let running = glz.previous;
   const runningByDate = new Map<string, number>();
@@ -54,13 +62,16 @@ export default function TimePage() {
 
   function exportCsv() {
     const dec = (m: number) => (m / 60).toFixed(2).replace('.', ',');
-    const rows: string[][] = [['Datum', 'Tag', 'Art', 'von', 'bis', 'Std.', 'Soll', 'Saldo', 'Kunde', 'Notiz']];
+    const rows: string[][] = [['Datum', 'Tag', 'Art', 'von', 'bis', 'Std.', 'Soll', 'Saldo', 'Kunde', 'Notiz', 'Kategorie (intern)', 'Ort']];
     for (const d of sum.days) {
       const es = byDate(d.date);
       if (!es.length && !d.target) continue;
       rows.push([formatDateDE(d.date), weekdayShort(d.date), d.holiday ?? d.half ?? '', d.first !== undefined ? hm(d.first) : '', d.last !== undefined ? hm(d.last) : '', dec(d.worked), dec(d.target), counts(d.date) ? dec(d.diff) : '', '', '']);
-      for (const e of es) rows.push(['', '', TIME_KINDS[e.kind], e.start ?? '', e.end ?? '', '', '', '', e.customer ?? '', e.note ?? '']);
+      for (const e of es) rows.push(['', '', TIME_KINDS[e.kind], e.start ?? '', e.end ?? '', '', '', '', e.customer ?? '', e.note ?? '', categoryOf(e) ? TIME_CATEGORIES[categoryOf(e)!] : '', placeOf(e) === 'homeoffice' ? 'Homeoffice' : placeOf(e) === 'firma' ? 'Firma' : '']);
     }
+    rows.push([], ['Auswertung intern', '', '', '', '', 'Std.', 'Tage']);
+    for (const r of cats.rows) rows.push([r.label, '', '', '', '', dec(r.minutes), String(r.days)]);
+    rows.push(['Firma', '', '', '', '', dec(cats.firma.minutes), String(cats.firma.days)], ['Homeoffice', '', '', '', '', dec(cats.homeoffice.minutes), String(cats.homeoffice.days)]);
     rows.push([], ['Monatssumme', '', '', '', '', dec(sum.worked), dec(sum.target), dec(monthDiff)], ['GLZ-Saldo Gesamt', dec(glz.balance)], ['Über Obergrenze', dec(glz.overCap)], ['Samstag (25 %)', dec(counted.sat)], ['Sonntag (50 %)', dec(counted.sun)], ['Feiertag (100 %)', dec(counted.hol)], ['Nachtstunden (Auszahlung)', dec(counted.nightPaid)]);
     const csv = '﻿' + rows.map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
     download(`Zeitnachweis_${month.slice(0, 7)}.csv`, csv, 'text/csv;charset=utf-8');
@@ -78,7 +89,7 @@ export default function TimePage() {
       const st = timeToMinutes(sameDay.end), en = Math.min(st + 60, 23 * 60 + 59);
       return { id: uid(), date, kind: sameDay.kind === 'reise' ? 'kunde' : 'reise', start: sameDay.end, end: hm(en), breakMin: 0 };
     }
-    return { id: uid(), date, kind: lastUsed?.kind ?? 'arbeit', start: lastUsed?.start ?? '07:00', end: lastUsed?.end ?? '16:00', breakMin: 0 };
+    return { id: uid(), date, kind: lastUsed?.kind ?? 'arbeit', start: lastUsed?.start ?? '07:00', end: lastUsed?.end ?? '16:00', breakMin: 0, category: lastUsed?.category === 'pause' ? undefined : lastUsed?.category, place: lastUsed?.place };
   };
 
   // Direktaufruf: #/zeit/neu (Eintrag für heute) und #/zeit/stand (Kontostand)
@@ -134,8 +145,8 @@ export default function TimePage() {
                     {trip && <small className="trip">{isDomestic(trip.country) ? 'Dienstreise' : 'Auslandsdienstreise'}</small>}</td>
                   <td>
                     {es.map((e) => (
-                      <button key={e.id} className={'entry k-' + e.kind} onClick={() => (e.id.startsWith('cal-') ? navigate('kalender', e.date) : setEdit(e))}>
-                        {e.id.startsWith('sap-') && <span className="sap-tag">SAP</span>}{(e.id.startsWith('fsm-') || e.fsm) && <span className="sap-tag fsm">FSM</span>}{TIME_KINDS[e.kind]}{e.start ? ` ${e.start}–${e.end ?? '…'}` : ''}{e.customer ? ` · ${e.customer}` : ''}
+                      <button key={e.id} className={'entry k-' + e.kind + (e.category === 'pause' ? ' k-pause' : '')} onClick={() => (e.id.startsWith('cal-') ? navigate('kalender', e.date) : setEdit(e))}>
+                        {e.id.startsWith('sap-') && <span className="sap-tag">SAP</span>}{(e.id.startsWith('fsm-') || e.fsm) && <span className="sap-tag fsm">FSM</span>}{entryLabel(e)}{e.start ? ` ${e.start}–${e.end ?? '…'}` : ''}{e.customer ? ` · ${e.customer}` : ''}{placeOf(e) === 'homeoffice' && <span className="ho-tag">HO</span>}
                       </button>
                     ))}
                     <button className="entry add" onClick={() => setEdit(newEntry(d.date))} aria-label={`Abschnitt am ${formatDateDE(d.date)} hinzufügen`}>+</button>
@@ -186,6 +197,18 @@ export default function TimePage() {
           </tbody></table>
         </section>
       </div>
+      <section className="card" style={{ marginTop: '1rem' }}>
+        <h2>Auswertung intern · {MONTHS[Number(month.slice(5, 7)) - 1]}</h2>
+        <div className="kpis place-kpis">
+          <div className="kpi"><span>Firma</span><b>{H(cats.firma.minutes)}</b><small>{cats.firma.days} {cats.firma.days === 1 ? 'Tag' : 'Tage'}</small></div>
+          <div className="kpi"><span>Homeoffice</span><b>{H(cats.homeoffice.minutes)}</b><small>{cats.homeoffice.days} {cats.homeoffice.days === 1 ? 'Tag' : 'Tage'}</small></div>
+        </div>
+        {cats.rows.length ? <table className="sumtable"><thead><tr><th style={{ textAlign: 'left' }}>Kategorie (intern)</th><th className="r">Std.</th><th className="r">Tage</th></tr></thead><tbody>
+          {cats.rows.map((r) => <tr key={r.key}><td>{r.label}</td><td className="r">{r.minutes ? H(r.minutes) : '–'}</td><td className="r">{r.days}</td></tr>)}
+        </tbody></table> : <p className="muted small">Noch keine Einträge in diesem Monat.</p>}
+        <p className="muted small">Kategorien wie in SAP FSM („Kategorie (intern)“). Firma/Homeoffice gilt für Arbeitszeit und Bereitschaft. Die Auswertung ist auch im CSV-Export enthalten.</p>
+      </section>
+
       <p className="muted small">Berechnung wie im SAP-Zeitnachweis: Abschnitte (Reisezeit, Kundenbesuch, Arbeit) ergeben die Anwesenheit; Lücken dazwischen gelten als Pause{s.breakMode === 'firma' ? `, fehlt sie, werden ab ${s.companyBreakFromMin / 60} h automatisch ${s.companyBreakMin} min abgezogen` : ''}. Reisezeit {Math.round(s.travelFactor * 100)} %. {s.glzCapMin ? `Gleitzeitkonto ${H(s.glzFloorMin, true)} bis +${H(s.glzCapMin)} Std.; was am Monatsende darüber liegt, wird mit ${s.overPayPct} % Zuschlag ausgezahlt. ` : ''}{s.separateSunHoliday ? 'Sonn-/Feiertagsstunden zählen nicht zum Gleitzeitkonto, sondern separat. ' : ''}{s.nightSeparate ? `Nachtstunden (${s.nightStart}–${s.nightEnd}) wie Überstunden: Auszahlung mit ${s.nightPct} % Zuschlag. ` : ''}Anpassbar unter Einstellungen.</p>
 
       {edit && <EntryEditor entry={edit} onClose={() => setEdit(null)} />}
@@ -207,7 +230,8 @@ function EntryEditor({ entry, onClose }: { entry: TimeEntry; onClose: () => void
   const others = useLiveQuery(() => db.times.where('date').equals(e.date).toArray(), [e.date]) ?? [];
   const dayInfo = dayWork([...others.filter((o) => o.id !== e.id), e], s);
   async function save() {
-    const base = timed ? e : { ...e, start: undefined, end: undefined, breakMin: undefined };
+    const clean = { ...e, place: hasPlace(e) ? e.place ?? 'firma' : undefined };
+    const base = timed ? clean : { ...clean, start: undefined, end: undefined, breakMin: undefined };
     if (!exists && !timed && until > e.date) {
       // Abwesenheit über mehrere Tage
       const rows: TimeEntry[] = [];
@@ -224,8 +248,15 @@ function EntryEditor({ entry, onClose }: { entry: TimeEntry; onClose: () => void
       <button className="btn primary" onClick={save}>Speichern</button>
     </>}>
       <div className="form">
-        <Field label="Art" hint="Mehrere Abschnitte pro Tag: z. B. Reisezeit, Kundenbesuch, Reisezeit"><select value={e.kind} onChange={(x) => set('kind', x.target.value as TimeKind)}>
+        <Field label="Art" hint="Mehrere Abschnitte pro Tag: z. B. Reisezeit, Kundenbesuch, Reisezeit"><select value={e.kind} onChange={(x) => setE((y) => applyKind(y, x.target.value as TimeKind))}>
           {Object.entries(TIME_KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
+        <Field label="Kategorie (intern)" hint={e.category === 'pause' ? 'Zählt als Pause, nicht als Arbeitszeit.' : e.kind === 'kunde' ? 'Beim Kundeneinsatz meist leer lassen.' : 'Für interne Auswertungen, wie in FSM.'}>
+          <select value={categoryOf(e) ?? ''} onChange={(x) => setE((y) => applyCategory(y, (x.target.value || undefined) as TimeCategory | undefined))}>
+            <option value="">– keine –</option>
+            {Object.entries(TIME_CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
+        {hasPlace(e) && <Field label="Arbeitsort"><div className="seg-toggle" role="radiogroup" aria-label="Arbeitsort">
+          {([['firma', 'Firma'], ['homeoffice', 'Homeoffice']] as const).map(([k, v]) => <button key={k} type="button" role="radio" aria-checked={(e.place ?? 'firma') === k} className={(e.place ?? 'firma') === k ? 'on' : ''} onClick={() => set('place', k)}>{v}</button>)}
+        </div></Field>}
         <Field label="Datum"><input type="date" value={e.date} onChange={(x) => set('date', x.target.value)} /></Field>
         {!timed && !exists && <Field label="Bis (mehrere Tage)"><input type="date" value={until} min={e.date} onChange={(x) => setUntil(x.target.value)} /></Field>}
         {timed && <>
