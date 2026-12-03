@@ -47,7 +47,7 @@ export function ReportPreview({ report, pages, maxWidth, zoom, pad = 0 }: { repo
   }, [maxWidth, pad]);
   const sc = zoom ?? scale;
   return (
-    <div ref={box} className="doc-preview" style={{ height: count * (1122.5 + 18) * sc, minWidth: zoom ? PAGE_PX * sc : undefined }}>
+    <div ref={box} className="doc-preview" translate="no" style={{ height: count * (1122.5 + 18) * sc, minWidth: zoom ? PAGE_PX * sc : undefined }}>
       <div className="rp" style={{ transform: `scale(${sc})`, transformOrigin: 'top left', width: PAGE_PX, left: pad ? `max(0px, calc(50% - ${PAGE_PX * sc / 2}px))` : 0 }} dangerouslySetInnerHTML={{ __html: html }} />
     </div>
   );

@@ -120,6 +120,8 @@ export interface Settings {
   kmRate: number;
   mealFull: number;
   mealPartial: number;
+  /** Sprache der Oberfläche (Berichte haben ihre eigene Sprache) */
+  appLang: 'de' | 'en';
   companyName: string;
   logoDataUrl?: string;
   homeAddress: string;
@@ -164,6 +166,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   id: 'main',
+  appLang: 'de',
   name: '',
   state: 'BY',
   weeklyHours: 40,
@@ -263,6 +266,10 @@ export interface ServiceReport {
   summary?: ReportSummary;
   /** Sprache des Berichts (alte Berichte: Englisch) */
   lang?: 'de' | 'en';
+  /** Auf Deutsch geschrieben, Ausgabe in lang (Englisch) – Übersetzung über Copilot */
+  writeLang?: 'de';
+  /** Übersetzung je Abschnitt: Original (zum Erkennen von Änderungen) und Übersetzung */
+  translation?: Record<string, { src: string; out: string }>;
   /** FSM 1: „Keine weiteren Maßnahmen“ */
   noFurtherMeasures?: boolean;
   /** FSM 1: Information an Helpdesk (intern, nicht in der Kunden-PDF) */

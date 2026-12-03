@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { PageHeader } from '../components';
+import { useSettings } from '../db';
 import { aaUrl, workFor, ALL, allowance, CAT_LABEL, checkLink, EMBASSY, fallbackHint, keyOf, onSite, RW, search, splitDomain, TRW, type VisaEntry } from '../lib/visa';
 
 const FILTERS = [
@@ -10,6 +11,7 @@ const load = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(
 const save = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* privat/blockiert */ } };
 
 export default function Visa() {
+  const appLang = useSettings().appLang;
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<string>(() => load('vk-filter', 'all'));
   const [favs, setFavs] = useState<Set<string>>(() => new Set(load<string[]>('vk-favs', [])));
@@ -28,6 +30,7 @@ export default function Visa() {
   return (
     <>
       <PageHeader title="Visa-Kompass" sub="Deutscher Reisepass · Service-Einsatz, Einreise, Steckdose, Sicherheit und Spesen pro Land (Stand 03.12.2026)" />
+      {appLang === 'en' && <p className="muted small" translate="no">Country details (entry rules, service work, safety) are shown in German, as published by the German Foreign Office.</p>}
 
       <div className="visa-search">
         <input className="search" type="search" placeholder="Land suchen, z. B. USA, Bali, Kenia" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Land suchen" />
