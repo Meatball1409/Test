@@ -4,6 +4,7 @@ import { routeParam } from '../App';
 import { FsmSettingsCard } from './FsmParts';
 import { ConcurSettingsCard } from './ConcurParts';
 import { TravelDemoSettingsCard } from './TravelDemo';
+import { MailSettingsCard } from './MailParts';
 import { ConfluenceSettingsCard, OneDriveSettingsCard, SimSettingsCard } from './ConfluenceParts';
 import { ToolSettingsCard, TOOLS } from './ToolLinks';
 import { download, Field, PageHeader, pickFile, useToast } from '../components';
@@ -125,6 +126,7 @@ export default function SettingsPage() {
 
         <FsmSettingsCard />
         <ConcurSettingsCard />
+        <MailSettingsCard />
         <TravelDemoSettingsCard />
         <ConfluenceSettingsCard />
         {TOOLS.map((d) => <ToolSettingsCard key={d.id} d={d} />)}

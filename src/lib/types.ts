@@ -79,6 +79,13 @@ export interface Settings {
   fsmMode: 'aus' | 'demo' | 'live';
   /** SAP Concur über die Integrationsplattform der IT */
   concurMode: 'aus' | 'demo' | 'live';
+  /** Postfach-Import: Tickets vom Reisebüro aus Outlook (Microsoft 365) */
+  mailMode: 'aus' | 'demo' | 'live';
+  /** Absender des Reisebüros (Adressen oder Domains, durch Komma getrennt) */
+  mailSenders: string;
+  /** App-Registrierung der IT in Microsoft Entra ID (leer = Vorgabe aus dem Build) */
+  mailClientId: string;
+  mailTenantId: string;
   nightSeparate: boolean; // Nachtstunden wie Überstunden: nicht ins Gleitzeitkonto, Auszahlung mit Zuschlag
   nightPct: number;
   overtimeStartBalance: number; // Minuten Übertrag
@@ -152,6 +159,10 @@ export const DEFAULT_SETTINGS: Settings = {
   nightEnd: '06:00',
   fsmMode: 'aus',
   concurMode: 'aus',
+  mailMode: 'aus',
+  mailSenders: '',
+  mailClientId: '',
+  mailTenantId: '',
   nightSeparate: true,
   nightPct: 25,
   overtimeStartBalance: 0,
@@ -332,4 +343,6 @@ export interface Trip {
   expenses: Expense[];
   notes?: string;
   concur?: TripConcur;
+  /** aus einer E-Mail des Reisebüros übernommen (Postfach-Import) */
+  mail?: { pnr?: string; msgIds: string[]; subject?: string; importedAt: string };
 }

@@ -6,6 +6,7 @@ import { db } from '../db';
 import { todayISO } from '../lib/dates';
 import { DEMO_PREFIX, demoTripEvents, demoTrips, isDemoTrip } from '../lib/travelDemo';
 import type { Trip } from '../lib/types';
+import { resetMailDemo } from '../mailSync';
 
 export async function loadTravelDemo(): Promise<number> {
   const trips = demoTrips(todayISO());
@@ -22,6 +23,7 @@ export async function removeTravelDemo(): Promise<number> {
     await db.trips.bulkDelete(ids);
     await db.events.bulkDelete(ids.map((id) => 'trip-' + id));
   });
+  await resetMailDemo();
   return ids.length;
 }
 

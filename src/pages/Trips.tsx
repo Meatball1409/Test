@@ -14,6 +14,7 @@ import { VisaCard } from './Visa';
 import { ConcurSyncButton, ConcurTag, ConcurTripCard } from './ConcurParts';
 import { editable, pagesOf } from '../lib/concur';
 import { DemoTag, TravelDemoButton } from './TravelDemo';
+import { MailSyncButton, MailTag } from './MailParts';
 import { openPdf, ReceiptScanner } from './ReceiptScanner';
 import { ACCEPT, analyzeScan, autoLabel, importFile } from '../receiptImport';
 import type { Expense } from '../lib/types';
@@ -29,14 +30,14 @@ export default function Trips() {
   const past = trips.filter((t) => t.return.slice(0, 10) < today);
   const row = (t: Trip) => (
     <button key={t.id} className="card item" onClick={() => navigate('reisen', t.id)}>
-      <b>{t.title || t.destination || 'Reise'} <ConcurTag t={t} /><DemoTag t={t} /></b>
+      <b>{t.title || t.destination || 'Reise'} <ConcurTag t={t} /><MailTag t={t} /><DemoTag t={t} /></b>
       <span>{t.customer}{t.destination ? ` · ${t.destination}` : ''}</span>
       <small>{t.departure ? formatDateDE(t.departure.slice(0, 10)) : '?'} – {t.return ? formatDateDE(t.return.slice(0, 10)) : '?'} · {TRANSPORT[t.transport]}</small>
     </button>
   );
   return (
     <>
-      <PageHeader title="Reiseplanung" actions={<><ConcurSyncButton /><button className="btn primary" onClick={() => navigate('reisen', 'neu')}>+ Neue Reise</button></>} />
+      <PageHeader title="Reiseplanung" actions={<><MailSyncButton auto /><ConcurSyncButton /><button className="btn primary" onClick={() => navigate('reisen', 'neu')}>+ Neue Reise</button></>} />
       <TravelTabs active="planung" />
       <MilesCard />
       {trips.length === 0 && <Empty>Noch keine Reisen. Plane Anreise und Hotel und rechne Spesen & Verpflegungspauschalen automatisch.<div className="empty-actions"><TravelDemoButton /></div></Empty>}
@@ -445,7 +446,7 @@ export function TravelCostsPage() {
             return (
               <button key={t.id} className="card cost-row" onClick={() => navigate('reisekosten', t.id)}>
                 <div className="cr-main">
-                  <b>{t.title || t.destination || 'Reise'} <ConcurTag t={t} /><DemoTag t={t} /></b>
+                  <b>{t.title || t.destination || 'Reise'} <ConcurTag t={t} /><MailTag t={t} /><DemoTag t={t} /></b>
                   <small>{formatDateDE(t.departure.slice(0, 10))} – {formatDateDE(t.return.slice(0, 10))} · {[t.customer, t.country].filter(Boolean).join(' · ')}</small>
                   {(check > 0 || noReceipt > 0 || c.meals.missing.length > 0) && <small className="cr-warn">{[check && `${check} Beleg${check > 1 ? 'e' : ''} prüfen`, noReceipt && `${noReceipt} ohne Beleg`, c.meals.missing.length && 'Pauschale fehlt'].filter(Boolean).join(' · ')}</small>}
                 </div>

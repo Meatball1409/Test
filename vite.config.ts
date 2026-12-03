@@ -48,6 +48,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,mjs,css,html,svg,png}'],
         globIgnores: ['ocr/**'], // groß – erst bei Bedarf laden, dann im Cache
+        navigateFallbackDenylist: [/auth\.html/], // Rückkehrseite der Microsoft-Anmeldung immer echt laden
         maximumFileSizeToCacheInBytes: 5_000_000,
         runtimeCaching: [{
           urlPattern: ({ url }) => url.pathname.includes('/ocr/'),
@@ -62,5 +63,6 @@ export default defineConfig({
       },
     }),
   ],
+  build: { rollupOptions: { input: { main: 'index.html', auth: 'auth.html' } } },
   test: { environment: 'node' },
 });
