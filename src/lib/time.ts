@@ -1,7 +1,67 @@
 import { addDays, eachDay, formatMinutes, timeToMinutes, weekday } from './dates';
 import { halfDayName, holidayName } from './holidays';
 import type { CalendarEvent } from './types';
-import type { Settings, TimeEntry } from './types';
+import type { Settings, TimeCategory, TimeEntry, TimeKind, WorkPlace } from './types';
+
+/* ---------- Interne Kategorie und Arbeitsort ---------- */
+
+const KIND_CAT: Partial<Record<TimeKind, TimeCategory>> = { urlaub: 'urlaub', sonderurlaub: 'sonderurlaub', krank: 'krank', gleittag: 'zeitausgleich', bereitschaft: 'standby' };
+const CAT_KIND: Partial<Record<TimeCategory, TimeKind>> = { urlaub: 'urlaub', sonderurlaub: 'sonderurlaub', krank: 'krank', zeitausgleich: 'gleittag', standby: 'bereitschaft' };
+/** Kategorie eines Eintrags: eingetragen oder aus der Art abgeleitet (Urlaub, Krank, Zeitausgleich, Stand by) */
+export const categoryOf = (e: Pick<TimeEntry, 'kind' | 'category'>): TimeCategory | undefined => e.category ?? KIND_CAT[e.kind];
+/** Abwesenheiten und Bereitschaft legen die Art fest; andere Kategorien behalten die Art (Kundenbesuch wird zu Arbeitszeit) */
+export function applyCategory<T extends Pick<TimeEntry, 'kind' | 'category'>>(e: T, c: TimeCategory | undefined): T {
+  const k = c && CAT_KIND[c];
+  if (k) return { ...e, kind: k, category: c };
+  const kind: TimeKind = KIND_CAT[e.kind] ? 'arbeit' : e.kind === 'kunde' && c && c !== 'pause' ? 'arbeit' : e.kind;
+  return { ...e, kind, category: c };
+}
+/** Art wechseln: passende Kategorie mitnehmen, unpassende entfernen */
+export function applyKind<T extends Pick<TimeEntry, 'kind' | 'category'>>(e: T, kind: TimeKind): T {
+  const c = KIND_CAT[kind];
+  if (c) return { ...e, kind, category: c };
+  return { ...e, kind, category: e.category && CAT_KIND[e.category] ? undefined : e.category };
+}
+/** Arbeitsort ist bei Arbeitszeit und Bereitschaft wählbar */
+export const hasPlace = (e: Pick<TimeEntry, 'kind' | 'category'>) => (e.kind === 'arbeit' || e.kind === 'bereitschaft') && e.category !== 'pause';
+export const placeOf = (e: Pick<TimeEntry, 'kind' | 'category' | 'place'>): WorkPlace | undefined => (hasPlace(e) ? e.place ?? 'firma' : undefined);
+
+export interface CategoryRow { key: string; label: string; minutes: number; days: number }
+export interface CategorySummary { rows: CategoryRow[]; firma: { minutes: number; days: number }; homeoffice: { minutes: number; days: number } }
+/** Auswertung eines Zeitraums nach interner Kategorie und Arbeitsort (Stunden: angerechnete Zeit je Abschnitt) */
+export function categorySummary(from: string, to: string, entries: TimeEntry[], s: Settings, labels: Record<string, string>): CategorySummary {
+  const rows = new Map<string, CategoryRow>();
+  const place = { firma: { minutes: 0, days: new Set<string>() }, homeoffice: { minutes: 0, days: new Set<string>() } };
+  const dayKeys = new Map<string, Set<string>>();
+  const inRange = entries.filter((e) => e.date >= from && e.date <= to);
+  const manual = { ...s, breakMode: 'manuell' as const };
+  // Pausen des Tages anteilig abziehen, damit die Summe dem Tageswert („Std.“) entspricht
+  const factor = new Map<string, number>();
+  for (const d of new Set(inRange.map((e) => e.date))) {
+    const day = inRange.filter((e) => e.date === d);
+    const raw = day.reduce((a, e) => a + (e.start && e.end ? creditedMinutes(e, manual) : 0), 0);
+    factor.set(d, raw ? dayWork(day, s).worked / raw : 1);
+  }
+  for (const e of inRange) {
+    const c = categoryOf(e);
+    const key = c ?? (e.kind === 'kunde' ? '_kunde' : e.kind === 'reise' ? '_reise' : '_ohne');
+    const row = rows.get(key) ?? { key, label: labels[key] ?? key, minutes: 0, days: 0 };
+    const timed = !!(e.start && e.end);
+    const credited = timed ? Math.round(creditedMinutes(e, manual) * (factor.get(e.date) ?? 1)) : 0;
+    row.minutes += c === 'pause' && timed ? grossMinutes(e.start, e.end) : credited;
+    const ds = dayKeys.get(key) ?? new Set<string>(); ds.add(e.date); dayKeys.set(key, ds);
+    rows.set(key, row);
+    const p = placeOf(e);
+    if (p && timed) { place[p].minutes += credited; place[p].days.add(e.date); }
+  }
+  for (const [k, ds] of dayKeys) rows.get(k)!.days = ds.size;
+  const order = ['_kunde', '_reise', ...Object.keys(labels).filter((k) => !k.startsWith('_')), '_ohne'];
+  return {
+    rows: [...rows.values()].sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key)),
+    firma: { minutes: place.firma.minutes, days: place.firma.days.size },
+    homeoffice: { minutes: place.homeoffice.minutes, days: place.homeoffice.days.size },
+  };
+}
 
 /** Bruttodauer zwischen Start und Ende, Ende vor Start = über Mitternacht */
 export function grossMinutes(start?: string, end?: string): number {
@@ -43,6 +103,7 @@ export function breakLabel(e: TimeEntry, s: Settings): string {
 
 /** Angerechnete Minuten eines Eintrags (ohne Abwesenheiten) */
 export function creditedMinutes(e: TimeEntry, s: Settings): number {
+  if (e.category === 'pause') return 0;
   const net = Math.max(0, grossMinutes(e.start, e.end) - effectiveBreak(e, s));
   switch (e.kind) {
     case 'arbeit': case 'kunde': return net;
@@ -63,7 +124,7 @@ export function dailyTarget(iso: string, s: Settings): number {
 
 /** Abschnitte eines Tages als Intervalle (Minuten ab 0:00, über Mitternacht > 1440) */
 function intervals(entries: TimeEntry[], kinds: Set<string>) {
-  return entries.filter((e) => kinds.has(e.kind) && e.start && e.end).map((e) => {
+  return entries.filter((e) => kinds.has(e.kind) && e.category !== 'pause' && e.start && e.end).map((e) => {
     const a = timeToMinutes(e.start!);
     let b = timeToMinutes(e.end!);
     if (b <= a) b += 24 * 60;
@@ -97,7 +158,7 @@ export interface DayWork {
  */
 export function dayWork(entries: TimeEntry[], s: Settings): DayWork {
   const iv = intervals(entries, new Set(['arbeit', 'kunde', 'reise']));
-  const standby = entries.filter((e) => e.kind === 'bereitschaft').reduce((a, e) => a + Math.round(grossMinutes(e.start, e.end) * s.standbyFactor), 0);
+  const standby = entries.filter((e) => e.kind === 'bereitschaft' && e.category !== 'pause').reduce((a, e) => a + Math.round(grossMinutes(e.start, e.end) * s.standbyFactor), 0);
   if (!iv.length) return { worked: standby, breakDeducted: 0, gaps: 0, night: 0 };
   const first = iv[0].a, last = Math.max(...iv.map((x) => x.b));
   const covered = unionLength(iv);
@@ -141,7 +202,7 @@ export interface DaySummary {
   warnings: string[];
 }
 
-const ABSENCE = new Set(['urlaub', 'krank']);
+const ABSENCE = new Set(['urlaub', 'sonderurlaub', 'krank']);
 
 export function summarizeDay(date: string, entries: TimeEntry[], s: Settings, _prevDayEntries: TimeEntry[] = []): DaySummary {
   const target = dailyTarget(date, s);

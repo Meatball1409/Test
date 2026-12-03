@@ -29,16 +29,37 @@ export interface CalendarEvent {
   fsm?: { code?: string; serviceCall?: string; equipment?: string };
 }
 
-export type TimeKind = 'arbeit' | 'kunde' | 'reise' | 'bereitschaft' | 'urlaub' | 'krank' | 'gleittag';
+export type TimeKind = 'arbeit' | 'kunde' | 'reise' | 'bereitschaft' | 'urlaub' | 'sonderurlaub' | 'krank' | 'gleittag';
 export const TIME_KINDS: Record<TimeKind, string> = {
   arbeit: 'Arbeitszeit',
   kunde: 'Kundenbesuch',
   reise: 'Reisezeit',
   bereitschaft: 'Bereitschaft',
   urlaub: 'Urlaub',
+  sonderurlaub: 'Bezahlter Sonderurlaub',
   krank: 'Krank',
-  gleittag: 'Überstundenabbau / Gleittag',
+  gleittag: 'Zeitausgleich / Gleittag',
 };
+
+/** Interne Kategorie wie in SAP FSM („Details für Zeiterfassung festlegen → Kategorie (intern)“), gleiche Reihenfolge */
+export type TimeCategory = 'pause' | 'zeitausgleich' | 'nachbereitung' | 'schulung' | 'helpdesk' | 'buero' | 'sonderurlaub'
+  | 'vorbereitung' | 'verkauf' | 'krank' | 'standby' | 'abteilungen' | 'urlaub';
+export const TIME_CATEGORIES: Record<TimeCategory, string> = {
+  pause: 'Pause',
+  zeitausgleich: 'Zeitausgleich',
+  nachbereitung: 'Einsatznachbereitung',
+  schulung: 'Schulung',
+  helpdesk: 'Unterstützung helpdesk',
+  buero: 'Büro',
+  sonderurlaub: 'bezahlter Sonderurlaub',
+  vorbereitung: 'Einsatzvorbereitung',
+  verkauf: 'Verkaufsunterstützung',
+  krank: 'Krank',
+  standby: 'Stand by',
+  abteilungen: 'Unterstützung andere Abteilungen',
+  urlaub: 'Urlaub',
+};
+export type WorkPlace = 'firma' | 'homeoffice';
 
 export interface TimeEntry {
   id: string;
@@ -49,6 +70,10 @@ export interface TimeEntry {
   breakMin?: number;
   customer?: string;
   note?: string;
+  /** interne Kategorie für Auswertungen (wie in FSM) */
+  category?: TimeCategory;
+  /** Arbeitsort bei Arbeitszeit/Bereitschaft: Firma oder Homeoffice */
+  place?: WorkPlace;
   /** SAP FSM: Zeitbuchung gehört zu diesem Einsatz (wird beim Abgleich übertragen) */
   fsm?: { activityId: string; code?: string };
 }
