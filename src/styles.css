@@ -842,3 +842,8 @@ section.card[id="urlaub"] { scroll-margin-top: 80px; }
 .ho-tag { margin-left: .35rem; font-size: .68rem; font-weight: 700; padding: 0 .3rem; border-radius: 4px; background: var(--accent-soft); color: var(--accent-2); }
 .entry.k-pause { opacity: .65; font-style: italic; }
 .place-kpis { margin-bottom: .8rem; }
+/* Bericht: Übersetzung DE → EN */
+.translate-card .translate-step textarea, .translate-list textarea { width: 100%; }
+.translate-list { margin-top: .8rem; display: grid; gap: .7rem; }
+.tr-row { border-top: 1px solid var(--line, #e3e6ee); padding-top: .55rem; }
+.tr-src { margin: .2rem 0 .35rem; font-size: .9rem; color: var(--muted, #5F6370); white-space: pre-wrap; }

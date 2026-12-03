@@ -11,6 +11,8 @@ import { customerHtml, emptyReport, fileName, fsmSections, fsmText, missingField
 import { fillTemplate, placeholders } from '../lib/templates';
 import type { NumberedItem, ReportProblem, ServiceReport } from '../lib/types';
 import { LANG_LABEL, T, type ReportLang } from '../lib/reportI18n';
+import { outputReport, translates, translationState } from '../lib/reportTranslate';
+import { TranslateCard } from './ReportTranslate';
 import { FullPreview, printReport, ReportPreview } from './ReportDoc';
 import { FsmSendButton } from './FsmParts';
 import { ConfluenceSearchLink } from './ConfluenceParts';
@@ -87,12 +89,14 @@ function HeaderDialog({ initial, onClose, onSave }: { initial?: ServiceReport; o
     </>}>
       <div className="lang-pick" role="radiogroup" aria-label="Sprache des Berichts">
         <span>Sprache des Berichts *</span>
-        {(['de', 'en'] as ReportLang[]).map((l) => (
-          <button key={l} type="button" role="radio" aria-checked={r.lang === l} className={r.lang === l ? 'on' : ''} onClick={() => set('lang', l)}>
-            <b>{l === 'de' ? 'DE' : 'EN'}</b>{LANG_LABEL[l]}
-          </button>
-        ))}
-        {!r.lang && <small>Bitte wählen – FSM-Text, PDF und PowerPoint werden in dieser Sprache erstellt.</small>}
+        {(['de', 'en', 'de-en'] as const).map((l) => {
+          const cur = !r.lang ? '' : r.writeLang === 'de' && r.lang === 'en' ? 'de-en' : r.lang;
+          return <button key={l} type="button" role="radio" aria-checked={cur === l} className={cur === l ? 'on' : ''}
+            onClick={() => setR((x) => ({ ...x, lang: l === 'de' ? 'de' : 'en', writeLang: l === 'de-en' ? 'de' : undefined }))}>
+            <b>{l === 'de' ? 'DE' : l === 'en' ? 'EN' : 'DE → EN'}</b>{l === 'de-en' ? 'Deutsch schreiben, Englisch ausgeben' : LANG_LABEL[l as ReportLang]}
+          </button>;
+        })}
+        {!r.lang && <small>Bitte wählen – FSM-Text, PDF und PowerPoint werden in dieser Sprache erstellt. „DE → EN“: du schreibst auf Deutsch, Copilot übersetzt.</small>}
       </div>
       <div className="form">
         <Field label="Kunde *"><input value={r.customer} onChange={(e) => set('customer', e.target.value)} placeholder="z. B. Musterfood GmbH" /></Field>
@@ -131,7 +135,8 @@ function ReportEditor({ id }: { id: string }) {
     return () => clearTimeout(t);
   }, [r]);
 
-  const text = useMemo(() => (r ? fsmText(r) : ''), [r]);
+  const out = useMemo(() => (r ? outputReport(r) : null), [r]);
+  const text = useMemo(() => (out ? fsmText(out) : ''), [out]);
   if (r === undefined) return <Empty>Bericht wird geladen …</Empty>;
   if (r === null) return <Empty>Bericht nicht gefunden. <a href="#/berichte">Zur Übersicht</a></Empty>;
   const missing = missingFields(r);
@@ -144,7 +149,8 @@ function ReportEditor({ id }: { id: string }) {
     [a[i], a[j]] = [a[j], a[i]]; set(list, a);
   };
   const add = (list: 'findings' | 'recommendations', item: NumberedItem = { title: '', text: '' }) => setR((x) => x && ({ ...x, [list]: [...x[list], item] }));
-  const t = T(r.lang);
+  // Beschriftungen im Editor: englische App immer Englisch, sonst die Schreibsprache des Berichts
+  const t = T(s.appLang === 'en' ? 'en' : translates(r) ? 'de' : r.lang);
   const setProblem = (i: number, patch: Partial<ReportProblem>) => setR((x) => x && ({ ...x, problems: (x.problems ?? []).map((p, j) => (j === i ? { ...p, ...patch } : p)) }));
   async function addProblemPhotos(i: number) {
     const files = await pickImages();
@@ -167,10 +173,12 @@ function ReportEditor({ id }: { id: string }) {
   }
 
   const branding = { companyName: s.companyName, logoDataUrl: logo };
-  const exportPdf = () => printReport(reportPages(r, branding), fileName(r));
+  const untranslated = () => translates(r) && translationState(r).missing.length > 0 && !confirm(`${translationState(r).missing.length} Abschnitte sind noch nicht übersetzt und erscheinen auf Deutsch. Trotzdem erstellen?`);
+  const exportPdf = () => { if (!untranslated()) printReport(reportPages(out!, branding), fileName(r)); };
   async function exportPptx() {
+    if (untranslated()) return;
     setBusy('PowerPoint wird erstellt …');
-    try { await downloadPptx(r!, { companyName: s.companyName, logoDataUrl: await logoDataUrl(s.logoDataUrl) }); } catch (e) { toast('Fehler: ' + (e as Error).message); }
+    try { await downloadPptx(out!, { companyName: s.companyName, logoDataUrl: await logoDataUrl(s.logoDataUrl) }); } catch (e) { toast('Fehler: ' + (e as Error).message); }
     setBusy('');
   }
 
@@ -210,7 +218,7 @@ function ReportEditor({ id }: { id: string }) {
         <button className="btn primary" onClick={exportPdf}>PDF</button>
         <button className="btn" onClick={exportPptx}>PowerPoint</button>
         <CopyButton text={text} label="FSM-Text kopieren" className="btn" />
-        <FsmSendButton r={r} text={text} html={() => customerHtml(r, branding)} onSent={(x) => setR(x)} />
+        <FsmSendButton r={r} text={text} html={() => customerHtml(out!, branding)} onSent={(x) => setR(x)} />
       </>} />
       {r.fsm && <p className="muted small" style={{ marginTop: '-.6rem' }}>Verknüpft mit FSM-Einsatz <b>{r.fsm.code}</b>{r.fsm.sentAt ? ` · gesendet am ${new Date(r.fsm.sentAt).toLocaleString('de-DE')}` : ''}</p>}
       {busy && <p className="result warn">{busy}</p>}
@@ -235,8 +243,10 @@ function ReportEditor({ id }: { id: string }) {
 
           <div className="fsm-steps" aria-label="Aufbau wie in FSM">
             <span className="step on">1</span><i /><span className="step on">1.1</span><i /><span className="step on">1.2</span><i /><span className="step on">2</span>
-            <small>{LANG_LABEL[r.lang ?? 'en']}</small>
+            <small>{translates(r) ? 'Deutsch → English' : LANG_LABEL[r.lang ?? 'en']}</small>
           </div>
+
+          {translates(r) && <TranslateCard r={r} onChange={setR} />}
 
           <section className="card fsm-step">
             <h2><span className="step">1</span> {t.step1}</h2>
@@ -325,7 +335,7 @@ function ReportEditor({ id }: { id: string }) {
           <details className="card mobile-only-block">
             <summary><b>FSM-Text Feld für Feld</b></summary>
             {missing.length > 0 && <p className="warn">Fehlt noch ([___]): {missing.join(', ')}</p>}
-            <FsmFields r={r} />
+            <FsmFields r={out!} />
           </details>
           <button className="btn danger" onClick={async () => { if (confirm('Bericht wirklich löschen?')) { await db.reports.delete(r.id); navigate('berichte'); } }}>Bericht löschen</button>
         </div>
@@ -337,9 +347,9 @@ function ReportEditor({ id }: { id: string }) {
               <button className={tab === 'fsm' ? 'pill on' : 'pill'} onClick={() => setTab('fsm')}>FSM-Text</button>
               {tab === 'doc' && <button className="btn small ghost fv-open" onClick={() => setPreview(true)} title="Vorschau im Vollbild">⛶ Vollbild</button>}
             </div>
-            {tab === 'doc' ? <ReportPreview report={r} /> : <>
+            {tab === 'doc' ? <ReportPreview report={out!} /> : <>
               {missing.length > 0 && <p className="warn">Fehlt noch ([___]): {missing.join(', ')}</p>}
-              <FsmFields r={r} />
+              <FsmFields r={out!} />
               <CopyButton text={text} />
             </>}
           </div>
@@ -348,7 +358,7 @@ function ReportEditor({ id }: { id: string }) {
 
       {headerOpen && <HeaderDialog initial={r} onClose={() => setHeaderOpen(false)} onSave={(x) => { setR(x); setHeaderOpen(false); }} />}
       {preview && (
-        <FullPreview report={r} onClose={() => setPreview(false)} actions={<><button className="btn small" onClick={exportPptx}>PowerPoint</button><button className="btn small primary" onClick={exportPdf}>PDF</button></>} />
+        <FullPreview report={out!} onClose={() => setPreview(false)} actions={<><button className="btn small" onClick={exportPptx}>PowerPoint</button><button className="btn small primary" onClick={exportPdf}>PDF</button></>} />
       )}
       {snippetFor && <SnippetPicker onClose={() => setSnippetFor(null)} onPick={(t) => {
         const cur = r[snippetFor.list][snippetFor.i];

@@ -55,6 +55,8 @@ export default function SettingsPage() {
         <section className="card">
           <h2>Persönlich</h2>
           <div className="form">
+            <Field label="Sprache der App / App language" hint="Berichte haben ihre eigene Sprache im Berichtskopf. Reports keep their own language."><select translate="no" value={s.appLang} onChange={(e) => saveSettings({ appLang: e.target.value as 'de' | 'en' })}>
+              <option value="de">Deutsch</option><option value="en">English</option></select></Field>
             <Field label="Name (für Berichte)"><input value={s.name} onChange={(e) => saveSettings({ name: e.target.value })} /></Field>
             <Field label="Bundesland (Feiertage)"><select value={s.state} onChange={(e) => saveSettings({ state: e.target.value as StateCode })}>
               {Object.entries(STATES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>

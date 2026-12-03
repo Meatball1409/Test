@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import TeamStatusPage from './pages/TeamStatus';
-import { useSettings } from './db';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db, useSettings } from './db';
+import { LANG_KEY, setAppLang } from './i18n/translate';
 import Docs from './pages/Docs';
 import { Logo } from './brand';
 import { BLOCKED_MSG, migrateDefaults, storageSelfTest } from './db';
@@ -62,6 +64,13 @@ export default function App() {
   const storageErrorRef = useRef<string | null>(null);
   storageErrorRef.current = storageError;
   const settings = useSettings();
+  // Erst nach dem Laden der Einstellungen umschalten (sonst kurz „de“ und unnötiges Neuladen)
+  const lang = useLiveQuery(() => db.settings.get('main').then((x) => x?.appLang ?? 'de'), []);
+  useEffect(() => {
+    if (!lang) return;
+    try { localStorage.setItem(LANG_KEY, lang); } catch { /* ohne Speicher: nur diese Sitzung */ }
+    setAppLang(lang);
+  }, [lang]);
   const R = ROUTES.find((r) => r.id === route) ?? ROUTES[0];
   return (
     <div className="shell">

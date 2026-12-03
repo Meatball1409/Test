@@ -7,6 +7,10 @@ import { ToastProvider, toastGlobal } from './components';
 import { db } from './db';
 import '@fontsource-variable/inter';
 import './styles.css';
+import { LANG_KEY, setAppLang } from './i18n/translate';
+
+// Englische Oberfläche schon vor dem Laden der Einstellungen (auch für die Anmeldung)
+try { if (localStorage.getItem(LANG_KEY) === 'en') setAppLang('en'); } catch { /* kein Speicher */ }
 
 // Updates aktiv suchen – iPhones prüfen installierte Web-Apps sonst nur selten
 registerSW({
