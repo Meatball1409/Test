@@ -834,3 +834,4 @@ section.card[id="urlaub"] { scroll-margin-top: 80px; }
 @media (prefers-reduced-motion: reduce) { .login-box, .shake { animation: none; } }
 .tag.demo-tag { margin-left: .35rem; vertical-align: 2px; }
 .empty-actions { margin-top: .8rem; }
+.tag.mail-tag { margin-left: .35rem; vertical-align: 2px; display: inline-block; width: auto; }
