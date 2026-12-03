@@ -1,11 +1,13 @@
 import { AA, AA_BASE, AA_GENERIC, AKA, DATA, EMBASSY, EU, ID_OK, INFO, RW, SP, TRW, VISAFREE, type VisaEntry } from './visa-data';
 
 export * from './visa-data';
+export * from './visa-work';
+import { workFor } from './visa-work';
 
 /** Länder ohne Vorab-Antrag (alles in INFO, das keinen Antrag hat) */
 export const VF: VisaEntry[] = Object.keys(INFO)
   .filter((n) => !DATA.some((d) => d.c === n))
-  .map((n) => ({ c: n, aka: AKA[n] || '', cat: 'vf', what: EU.includes(n) ? 'EU' : 'Visumfrei', fee: ID_OK.includes(n) ? 'Personalausweis reicht' : 'Reisepass', note: '' }));
+  .map((n) => ({ c: n, aka: AKA[n] || '', cat: 'vf', what: EU.includes(n) ? 'EU' : 'Visumfrei (Besuch)', fee: ID_OK.includes(n) ? 'Personalausweis reicht' : 'Reisepass', note: '' }));
 export const ALL: VisaEntry[] = [...DATA, ...VF];
 
 export const CAT_LABEL: Record<VisaEntry['cat'], string> = { eta: 'Reisegenehmigung', evisa: 'Visum', card: 'Einreiseformular', vf: 'Kein Vorab-Antrag' };
@@ -65,6 +67,7 @@ export function search(term: string, filter: string, favs: Set<string>): VisaEnt
     if (filter === 'free' && !d.free) return false;
     if (filter === 'fav' && !favs.has(keyOf(d))) return false;
     if (['eta', 'evisa', 'card', 'vf'].includes(filter) && d.cat !== filter) return false;
+    if (filter === 'work' && !['work', 'bvisa'].includes(workFor(d.c).kind)) return false;
     if (!t) return true;
     const hay = norm(`${d.c} ${d.aka} ${d.what}`);
     return hay.split(/[\s/(),.-]+/).some((w) => w.startsWith(t)) || (t.includes(' ') && hay.includes(t));

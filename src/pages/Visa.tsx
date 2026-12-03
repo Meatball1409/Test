@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { PageHeader } from '../components';
-import { aaUrl, ALL, allowance, CAT_LABEL, checkLink, EMBASSY, fallbackHint, keyOf, onSite, RW, search, splitDomain, TRW, type VisaEntry } from '../lib/visa';
+import { aaUrl, workFor, ALL, allowance, CAT_LABEL, checkLink, EMBASSY, fallbackHint, keyOf, onSite, RW, search, splitDomain, TRW, type VisaEntry } from '../lib/visa';
 
 const FILTERS = [
-  ['all', 'Alle'], ['eta', 'ETA / ESTA'], ['evisa', 'e-Visum'], ['card', 'Einreiseformular'], ['free', 'Kostenlos'], ['vf', 'Ohne Antrag'], ['fav', 'Meine Ziele'],
+  ['all', 'Alle'], ['work', 'Visum für Service-Einsatz'], ['eta', 'ETA / ESTA'], ['evisa', 'e-Visum'], ['card', 'Einreiseformular'], ['free', 'Kostenlos'], ['vf', 'Ohne Antrag'], ['fav', 'Meine Ziele'],
 ] as const;
 
 const load = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
@@ -27,7 +27,7 @@ export default function Visa() {
 
   return (
     <>
-      <PageHeader title="Visa-Kompass" sub="Deutscher Reisepass · Einreise, Steckdose, Sicherheit und Spesen pro Land (Stand 10.11.2026)" />
+      <PageHeader title="Visa-Kompass" sub="Deutscher Reisepass · Service-Einsatz, Einreise, Steckdose, Sicherheit und Spesen pro Land (Stand 03.12.2026)" />
 
       <div className="visa-search">
         <input className="search" type="search" placeholder="Land suchen, z. B. USA, Bali, Kenia" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Land suchen" />
@@ -46,7 +46,7 @@ export default function Visa() {
           {filter === 'fav' && !q ? <><b>Noch keine Ziele gemerkt.</b> Tippe bei einem Land auf den Stern.</>
             : hint?.kind === 'warning' ? <><b>{hint.country}: Reise- oder Teilreisewarnung.</b> Bitte zuerst die <a href={aaUrl(hint.country)} target="_blank" rel="noreferrer">Hinweise des Auswärtigen Amts</a> lesen.</>
             : hint?.kind === 'embassy' ? <><b>{hint.country}: Visum über die Botschaft.</b> Kein Online-Portal für Touristen – Antrag bei Botschaft oder Konsulat.</>
-            : hint?.kind === 'visafree' ? <><b>{hint.country}: visumfrei.</b> Für einen Kurzaufenthalt vorab nichts beantragen. Pass (teils Personalausweis) und <a href="https://www.auswaertiges-amt.de/de/reiseundsicherheit" target="_blank" rel="noreferrer">Auswärtiges Amt</a> prüfen.</>
+            : hint?.kind === 'visafree' ? <><b>{hint.country}: visumfrei für Besuche.</b> Für Montage oder Service kann trotzdem ein Visum nötig sein. Pass (teils Personalausweis) und <a href="https://www.auswaertiges-amt.de/de/reiseundsicherheit" target="_blank" rel="noreferrer">Auswärtiges Amt</a> prüfen.</>
             : <><b>Kein Treffer.</b> Sicher geht es über das <a href="https://www.auswaertiges-amt.de/de/reiseundsicherheit" target="_blank" rel="noreferrer">Auswärtige Amt</a> → Land → „Einreise und Zoll“.</>}
         </div>
       ) : (
@@ -66,6 +66,16 @@ export default function Visa() {
       </section>
 
       <details className="card" open>
+        <summary><b>Arbeiten im Ausland: Besuch ist nicht Montage</b></summary>
+        <div className="info">
+          <p>„Visumfrei“ heißt fast überall nur: Tourismus und Geschäftsgespräche. <b>Montage, Inbetriebnahme, Reparatur und Wartung</b> beim Kunden gelten in vielen Ländern als Arbeit und brauchen ein eigenes Visum oder eine Genehmigung.</p>
+          <p><span className="tag ok">Geschäftsreise reicht</span> Service laut Kauf- oder Garantievertrag ist als Besucher erlaubt · <span className="tag warn">Geschäfts- / Sondervisum nötig</span> vorab beantragen · <span className="tag bad">Arbeitsvisum nötig</span> Arbeitserlaubnis, meist über den Kunden · <span className="tag warn">Unklar</span> vor der Reise klären.</p>
+          <p><b>Immer mitnehmen:</b> Einladung des Kunden, Kauf- bzw. Servicevertrag und eine Bestätigung, dass das Gehalt aus Deutschland kommt. In EU, EWR und Schweiz: A1-Bescheinigung und Entsendemeldung.</p>
+          <p>Bei der Einreise den Zweck ehrlich angeben. Wer als Tourist einreist und arbeitet, riskiert Zurückweisung, Strafe und Einreisesperre. Die Einschätzung ersetzt keine Prüfung durch Reisestelle oder Personalabteilung.</p>
+        </div>
+      </details>
+
+      <details className="card">
         <summary><b>5 Regeln gegen Abzock-Seiten</b></summary>
         <ol className="rules">
           <li>Bei Google nie auf Treffer mit <b>„Anzeige“</b> oder <b>„Gesponsert“</b> klicken – dort stehen fast immer Vermittler.</li>
@@ -105,6 +115,7 @@ export default function Visa() {
 export function VisaCard({ d, showInfo = true, fav, onFav, compact }: { d: VisaEntry; showInfo?: boolean; fav?: boolean; onFav?: () => void; compact?: boolean }) {
   const site = showInfo ? onSite(d.c) : undefined;
   const sp = showInfo && !compact ? allowance(d.c) : undefined;
+  const work = showInfo ? workFor(d.c) : undefined;
   const [rest, tld] = d.url ? splitDomain(d.url) : ['auswaertiges-amt.', 'de'];
   return (
     <article className="card visa">
@@ -112,8 +123,16 @@ export function VisaCard({ d, showInfo = true, fav, onFav, compact }: { d: VisaE
         <h3>{d.c}</h3>
         {onFav && <button className="icon star" aria-pressed={!!fav} aria-label={fav ? 'Aus Meine Ziele entfernen' : 'Zu Meine Ziele hinzufügen'} onClick={onFav}>{fav ? '★' : '☆'}</button>}
       </div>
+      {work && (
+        <div className="sec work">
+          <span className="sec-h">Service-Einsatz (Montage, Reparatur, Wartung)</span>
+          <div className="pills"><span className={'tag ' + work.tone}>{work.label}</span></div>
+          <p className="note">{work.note}</p>
+          {work.src && <p className="note"><a href={work.src} target="_blank" rel="noreferrer">Offizielle Quelle ↗</a></p>}
+        </div>
+      )}
       <div className="sec">
-        <span className="sec-h">Einreise</span>
+        <span className="sec-h">Einreise als Besucher</span>
         <div className="pills">
           <span className="tag info">{CAT_LABEL[d.cat]}</span>
           <span className={'tag ' + (d.cat === 'vf' ? 'ok' : 'info')}>{d.what}</span>
